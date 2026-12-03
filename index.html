@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dream Machine</title>
+<meta name="theme-color" content="#07080d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dream Machine">
+<meta name="description" content="Sleep, meditation and lucid-dreaming soundscapes that work offline">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+@font-face{font-family:'Cormorant Garamond';src:url(fonts/cormorant.woff) format('woff');font-weight:300 700;font-display:swap}
+@font-face{font-family:Inter;src:url(fonts/inter.woff) format('woff');font-weight:100 900;font-display:swap}
+/* VOICE: hushed, nocturnal, unhurried
+   IDEA: a bedside dream console — one glowing orb you breathe with
+   PICTURE: a rippling orb that swells with the breath and the sound
+   COLOUR/TYPE: ink-black night, moon-pale text, warm coral ember; Cormorant + Inter
+   LAYOUT: orb first, play, lock switch, mode panel, dreams scroller, mixer */
+:root{color-scheme:dark;--bg:#07080d;--panel:#11131b;--line:#232634;--ink:#ece6d6;--mute:#a19caf;--ac:#ff9a76;--ac2:#7fa8ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 70% at 50% 0%,#141a2b 0%,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+main{max-width:640px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(64px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+h1{font:600 34px/1.05 "Cormorant Garamond",Georgia,serif;margin:6px 0 0;letter-spacing:.01em}
+.sub{color:var(--mute);font-size:14px;margin:4px 0 0}
+.stage{position:relative;height:min(46vh,380px);display:grid;place-items:center;margin:8px 0}
+.orb{width:min(62vw,250px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff3e6 0%,#ffb895 18%,#e2705a 42%,#5a2c48 72%,#1a1428 100%);box-shadow:0 0 60px 10px rgba(255,140,110,.25),inset -18px -24px 50px rgba(10,6,30,.7);transition:filter .6s}
+.ring{position:absolute;width:min(62vw,250px);aspect-ratio:1;border-radius:50%;border:1px solid rgba(255,200,170,.35);animation:rip 9s linear infinite;opacity:0}
+.ring:nth-child(2){animation-delay:3s}.ring:nth-child(3){animation-delay:6s}
+@keyframes rip{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.9);opacity:0}}
+.paused .ring{animation-play-state:paused;opacity:.15}.paused .orb{filter:saturate(.5) brightness(.7)}
+.cue{position:absolute;bottom:0;left:0;right:0;text-align:center}
+.cue b{display:block;font:500 26px/1.1 "Cormorant Garamond",serif}
+.cue span{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button,select{font:inherit;color:inherit}
+.play{flex:1 1 180px;min-height:56px;border-radius:30px;border:0;background:var(--ac);color:#240f0a;font-weight:600;font-size:18px;cursor:pointer}
+.play:disabled{opacity:.6;cursor:wait}
+.ghost{min-height:56px;padding:0 20px;border-radius:30px;border:1px solid var(--line);background:transparent;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,label.file:focus-within,.sw:focus-within{outline:2px solid var(--ac2);outline-offset:2px}
+.bar{height:6px;border-radius:3px;background:#1d2030;overflow:hidden;margin:12px 0 0}.bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .3s}
+.sw{display:flex;gap:12px;align-items:center;margin:14px 0 0;padding:12px 14px;background:var(--panel);border-radius:14px;cursor:pointer}
+.sw input{appearance:none;-webkit-appearance:none;flex:none;width:50px;height:30px;border-radius:15px;background:#2a2d3c;position:relative;margin:0;cursor:pointer;transition:background .2s}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--ink);transition:transform .2s}
+.sw input:checked{background:var(--ac)}.sw input:checked::after{transform:translateX(20px)}
+.sw b{display:block;font-weight:500;font-size:15px}.sw small{display:block;color:var(--mute);font-size:13px;line-height:1.4}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--panel);border-radius:14px;padding:4px;margin:22px 0 0}
+.tabs button{min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--mute);cursor:pointer;font-weight:500}
+.tabs button[aria-selected=true]{background:#232737;color:var(--ink)}
+.panel{background:var(--panel);border-radius:16px;padding:18px;margin-top:10px}
+.panel p{margin:0 0 12px;color:var(--mute);font-size:15px}
+.panel .big{color:var(--ink);font:500 22px/1.25 "Cormorant Garamond",serif}
+.f{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:8px 12px;align-items:center;margin:10px 0}
+.f label{font-size:15px;color:var(--mute)}
+select{min-height:44px;font-size:16px;background:#1b1e29;border:1px solid var(--line);border-radius:10px;padding:0 10px;width:100%}
+input[type=range]{width:100%;height:44px;accent-color:var(--ac);margin:0}
+h2{font:600 24px/1.1 "Cormorant Garamond",serif;margin:30px 0 4px}
+.scroll{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 0 6px}
+.scene{flex:none;scroll-snap-align:start;width:150px;min-height:120px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(160deg,var(--c1),var(--c2));padding:14px;text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end}
+.scene b{font:600 20px/1.1 "Cormorant Garamond",serif}.scene small{font-size:13px;color:rgba(236,230,214,.75);margin-top:4px}
+.scene[aria-pressed=true]{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+.scene:disabled{cursor:default;filter:grayscale(1) brightness(.55)}
+.mix{display:grid;grid-template-columns:7em minmax(0,1fr);gap:0 12px;align-items:center}
+.mix label{font-size:15px;color:var(--mute)}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500}
+label.file{display:flex;align-items:center;justify-content:center;min-height:48px;border:1px dashed #3a3e52;border-radius:12px;cursor:pointer;font-size:15px;color:var(--mute);margin:8px 0;text-align:center;padding:4px 10px;position:relative}
+label.file input{position:absolute;opacity:0;width:1px;height:1px}
+.note{color:var(--mute);font-size:13px;margin-top:26px}
+.note b{color:var(--ink);font-weight:500}
+#veil{position:fixed;inset:0;background:#000;display:none;z-index:9;color:#2a2a30;font-size:13px;place-items:end center;padding-bottom:40px}
+#veil.on{display:grid}
+#flash{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle,rgba(255,154,118,.18),transparent 60%);opacity:0;transition:opacity 2s;z-index:10}
+@media (prefers-reduced-motion:reduce){.ring{animation:none;opacity:.2}}
+</style></head><body>
+<main>
+<h1>Dream Machine</h1>
+<p class="sub">Sleep, meditation and lucid dreaming, with all sound made live in your browser</p>
+
+<div class="stage paused" id="stage"><div class="ring"></div><div class="ring"></div><div class="ring"></div><div class="orb" id="orb"></div>
+<div class="cue"><b id="cueTxt">Ready when you are</b><span id="cueSub">Headphones recommended</span></div></div>
+
+<div class="row"><button class="play" id="play">Begin</button><button class="ghost" id="dark">Dark screen</button></div>
+<div class="bar" id="bar" hidden><i></i></div>
+<label class="sw"><input type="checkbox" id="lock"><span><b>Keep playing when the screen locks</b><small>Builds your whole session as one audio track first (about 20 seconds to 2 minutes), then you can lock your phone. Works offline.</small></span></label>
+
+<div class="tabs" role="tablist">
+<button role="tab" data-m="meditate" aria-selected="true">Meditate</button>
+<button role="tab" data-m="sleep" aria-selected="false">Sleep</button>
+<button role="tab" data-m="lucid" aria-selected="false">Lucid</button></div>
+
+<section class="panel" data-p="meditate">
+<p>Follow the orb. It swells as you breathe in and shrinks as you breathe out. A bell marks the start and the end.</p>
+<div class="f"><label for="medDur">Length</label><select id="medDur"><option value="5">5 min</option><option value="10" selected>10 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="0">Open-ended (1 hour when locked)</option></select>
+<label for="breath">Breathing</label><select id="breath"><option value="calm">Slow and even (5.5 in, 5.5 out)</option><option value="box">Box (4 in, 4 hold, 4 out, 4 hold)</option><option value="478">4-7-8 (in 4, hold 7, out 8)</option><option value="none">No guide</option></select></div>
+</section>
+<section class="panel" data-p="sleep" hidden>
+<p>The sound slows and fades away over your timer, so it's gone once you're asleep.</p>
+<div class="f"><label for="sleepDur">Fade out over</label><select id="sleepDur"><option value="30">30 min</option><option value="60" selected>1 hour</option><option value="90">90 min</option><option value="0">Play all night</option></select></div>
+</section>
+<section class="panel" data-p="lucid" hidden>
+<p class="big">“Next time I'm dreaming, I'll notice that I'm dreaming.”</p>
+<p>Best after waking early: set an alarm about 5 hours after you fall asleep, stay up for 15–20 minutes, then start this and repeat the line above as you drift off. Once you're likely dreaming, soft chimes play as a cue. In the dream they can remind you that you're dreaming without waking you.</p>
+<div class="f"><label for="lDelay">First cue after</label><select id="lDelay"><option value="15">15 min</option><option value="25" selected>25 min</option><option value="40">40 min</option><option value="60">60 min</option></select>
+<label for="lEvery">Then every</label><select id="lEvery"><option value="5">5 min</option><option value="8" selected>8 min</option><option value="12">12 min</option></select>
+<label for="lWin">Keep cueing for</label><select id="lWin"><option value="30">30 min</option><option value="45">45 min</option><option value="60" selected>1 hour</option><option value="90">90 min</option></select>
+<label for="lVol">Cue loudness</label><input type="range" id="lVol" min="0.05" max="1" step="0.05" value="0.35">
+<label>Test</label><button class="ghost" id="testCue" style="min-height:44px">Play a cue</button></div>
+<p>During the day, do a reality check whenever you hear a chime: look at your hands, count your fingers and ask, “Am I dreaming?”</p>
+</section>
+
+<h2>Dreams</h2>
+<p class="sub">New dreams open at certain hours and as you finish sessions.</p>
+<div class="scroll" id="scenes"></div>
+
+<h2>Mixer</h2>
+<div class="panel">
+<div class="mix" id="mix"></div>
+<details><summary>Your own recordings and music</summary>
+<p style="color:var(--mute);font-size:15px;margin:0">Load MP3s, WAVs or iTunes purchases from your phone. They loop, and the sliders slow them down and blur them into the dream.</p>
+<div id="slots"></div></details>
+<p style="margin:12px 0 0;font-size:13px">With the lock switch on, mixer changes take effect the next time you tap Prepare.</p>
+</div>
+
+<p class="note"><b>Install it:</b> in Safari, tap Share, then Add to Home Screen. After the first visit it works with no internet.</p>
+<p class="note"><b>For sleep with the screen locked:</b> turn on the lock switch, tap Prepare and then Start, and lock your phone. Your phone's volume buttons set the volume. Try a 5-minute meditation first to check it keeps playing on your phone.</p>
+<p class="note">Every sound here is made from filtered noise, oscillators and reverb. There are no recordings and no AI. Binaural beats only work with headphones. Double-tap the dark screen to return.</p>
+</main>
+<div id="veil">double-tap to return</div><div id="flash"></div>
+
+<script src="vendor/lame.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const midi=n=>440*Math.pow(2,(n-69)/12),SR=22050;
+
+const SCENES=[
+ {id:'drift',name:'Drift',hint:'Always open',c:['#2b2f55','#0d0f1c'],ok:()=>true,beat:6,
+  mix:{ocean:.5,wind:.1,hum:.2,horn:.35,pad:.4,chime:.3,binaural:.25},chords:[[38,45,50,53],[36,43,48,52],[41,48,53,57],[34,41,46,50]],scale:[62,65,67,69,72,74]},
+ {id:'rain',name:'Rain city',hint:'Always open',c:['#23384a','#0a1118'],ok:()=>true,beat:4,
+  mix:{rain:.65,hum:.25,horn:.25,pad:.3,chime:.18,binaural:.2},chords:[[40,47,52,55],[36,43,48,55],[38,45,50,57]],scale:[64,67,71,72,74,79]},
+ {id:'limbo',name:'Limbo',hint:'Opens midnight to 4 am',c:['#3a2440','#0c0710'],ok:h=>h<4,beat:3,
+  mix:{ocean:.35,wind:.35,hum:.35,horn:.6,pad:.25,chime:.12,binaural:.3},chords:[[33,40,45,48],[31,38,43,46],[29,36,41,45]],scale:[57,60,62,64,67]},
+ {id:'dawn',name:'First light',hint:'Opens 5 to 9 am',c:['#6b4a3a','#1b1520'],ok:h=>h>=5&&h<9,beat:10,
+  mix:{wind:.15,ocean:.25,pad:.6,chime:.45,horn:.1,binaural:.2},chords:[[41,48,53,57],[43,50,55,59],[36,43,48,52]],scale:[65,67,69,72,74,77]},
+ {id:'deep',name:'The deep',hint:'Opens after 3 sessions',c:['#103a3e','#04090c'],ok:()=>store.get('done',0)>=3,beat:2,
+  mix:{ocean:.55,hum:.45,horn:.5,pad:.2,chime:.08,binaural:.3},chords:[[26,33,38,41],[24,31,36,39],[29,36,41,44]],scale:[50,53,55,57,60]}
+];
+const LAYERS=[['rain','Rain',.9],['ocean','Ocean',1],['wind','Wind',.8],['hum','Low hum',1.3],['horn','Deep horn',.55],['pad','Pad',.3],['chime','Chimes',.5],['binaural','Binaural',.12]];
+const BREATH={calm:[['Breathe in',5.5,1],['Breathe out',5.5,0]],box:[['Breathe in',4,1],['Hold',4,1],['Breathe out',4,0],['Hold',4,0]],'478':[['Breathe in',4,1],['Hold',7,1],['Breathe out',8,0]]};
+
+let ctx,master,an,live=null,slots=[],playing=false,mode='meditate',scene=SCENES[0],sess=null,vol=store.get('vol',.8),swellT,chimeT,wakeLock=null;
+let prepared={key:null,url:null,plan:null},preparing=false;
+const player=new Audio();player.preload='auto';
+let unlocked=new Set(store.get('unlocked',['drift','rain']));
+
+/* ---------- sound engine (shared by live playback and offline rendering) ---------- */
+function G(c){
+ const gain=v=>{const g=c.createGain();g.gain.value=v;return g};
+ const filt=(t,f,q)=>{const x=c.createBiquadFilter();x.type=t;x.frequency.value=f;if(q)x.Q.value=q;return x};
+ const chain=(...n)=>{for(let i=0;i<n.length-1;i++)n[i].connect(n[i+1]);return n[n.length-1]};
+ const lfo=(f,a,p)=>{const o=c.createOscillator(),g=gain(a);o.frequency.value=f;o.connect(g);g.connect(p);o.start()};
+ const loop=b=>{const s=c.createBufferSource();s.buffer=b;s.loop=true;s.start();return s};
+ const noise=type=>{const n=c.sampleRate*8,b=c.createBuffer(2,n,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let l=0,b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+  for(let i=0;i<n;i++){const w=Math.random()*2-1;if(type==='brown'){l=(l+.02*w)/1.02;d[i]=l*3.5}else if(type==='pink'){b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;b2=.969*b2+w*.153852;b3=.8665*b3+w*.3104856;b4=.55*b4+w*.5329522;b5=-.7616*b5-w*.016898;d[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*.11;b6=w*.115926}else d[i]=w*.5}
+  const f=Math.floor(c.sampleRate*.05);for(let i=0;i<f;i++){const k=i/f;d[n-f+i]=d[n-f+i]*(1-k)+d[i]*k}}return b};
+ const impulse=sec=>{const n=Math.floor(c.sampleRate*sec),b=c.createBuffer(2,n,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)}return b};
+ return {gain,filt,chain,lfo,loop,noise,impulse};
+}
+function buildGraph(c,out){
+ const h=G(c),{gain,filt,chain,lfo,loop}=h,L={};
+ const rev=c.createConvolver();rev.buffer=h.impulse(5);chain(rev,gain(.9),out);
+ const nb={white:h.noise('white'),pink:h.noise('pink'),brown:h.noise('brown')};
+ LAYERS.forEach(([k])=>{L[k]=gain(0);L[k].connect(out)});
+ const send=(k,v)=>chain(L[k],gain(v),rev);
+ chain(loop(nb.pink),filt('highpass',900),filt('lowpass',7500),L.rain);
+ chain(loop(nb.brown),filt('lowpass',320),gain(.45),L.rain);
+ const ol=filt('lowpass',650),os=gain(.55);lfo(.085,.45,os.gain);lfo(.085,380,ol.frequency);chain(loop(nb.brown),ol,os,L.ocean);
+ const wb=filt('bandpass',600,2.5),wg=gain(.6);lfo(.05,320,wb.frequency);lfo(.13,.35,wg.gain);chain(loop(nb.white),wb,wg,L.wind);
+ chain(loop(nb.brown),filt('lowpass',170),L.hum);
+ const env=gain(.12),dlp=filt('lowpass',160,2.5);chain(env,dlp,L.horn);send('horn',.8);
+ const voices=[];for(let i=0;i<6;i++){const o=c.createOscillator();o.type='sawtooth';o.detune.value=(i%2?1:-1)*(3+i*1.5);o.frequency.value=110;chain(o,gain(.06),env);o.start();voices.push(o)}
+ const pl=filt('lowpass',1400);chain(pl,L.pad);send('pad',1);
+ const padV=[];for(let i=0;i<4;i++){const o=c.createOscillator();o.type='triangle';o.frequency.value=220;const g=gain(.12);lfo(.07+i*.02,.06,g.gain);chain(o,g,pl);o.start();padV.push(o)}
+ send('chime',1.2);
+ const Lo=c.createOscillator(),Ro=c.createOscillator();Lo.frequency.value=200;Ro.frequency.value=200+scene.beat;
+ [[Lo,-1],[Ro,1]].forEach(([o,p])=>{if(c.createStereoPanner){const pan=c.createStereoPanner();pan.pan.value=p;chain(o,pan,L.binaural)}else chain(o,L.binaural);o.start()});
+ return {rev,layers:L,voices,padV,env,dlp,binR:Ro};
+}
+function swellAt(g,t,slow,isLive){const ch=scene.chords[Math.floor(Math.random()*scene.chords.length)];
+ g.voices.forEach((o,i)=>o.frequency.setTargetAtTime(midi(ch[i%ch.length]-(i>=ch.length?12:0)),t,.6));
+ g.padV.forEach((o,i)=>o.frequency.setTargetAtTime(midi(ch[i%ch.length]+24),t,2));
+ if(isLive){g.env.gain.cancelScheduledValues(t);g.dlp.frequency.cancelScheduledValues(t)}
+ g.env.gain.setTargetAtTime(1,t,2.4*slow);g.env.gain.setTargetAtTime(.12,t+7*slow,3*slow);
+ g.dlp.frequency.setTargetAtTime(850,t,2.4*slow);g.dlp.frequency.setTargetAtTime(160,t+7*slow,3*slow)}
+function noteAt(c,t,f,v,dest,dec){const g=c.createGain(),g2=c.createGain(),o=c.createOscillator(),o2=c.createOscillator();g.gain.value=0;g2.gain.value=.25;o.frequency.value=f;o2.frequency.value=f*2.01;
+ let p=g;if(c.createStereoPanner){p=c.createStereoPanner();p.pan.value=Math.random()*1.4-.7;g.connect(p)}
+ o.connect(g);o2.connect(g2);g2.connect(g);p.connect(dest);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+dec);o.start(t);o2.start(t);o.stop(t+dec+.1);o2.stop(t+dec+.1)}
+function bellInto(c,t,v,out,rev){const b=c.createGain(),s=c.createGain();b.gain.value=v;s.gain.value=.7;b.connect(out);b.connect(s);s.connect(rev);noteAt(c,t,midi(69),.5,b,7);noteAt(c,t,midi(76)*1.003,.25,b,6)}
+function cueInto(c,t,v,out,rev){const b=c.createGain();b.gain.value=v;b.connect(out);b.connect(rev);[72,76,79].forEach((n,i)=>noteAt(c,t+i*.7,midi(n),.4,b,5))}
+
+/* ---------- live playback ---------- */
+function initLive(){if(ctx)return;ctx=new (window.AudioContext||window.webkitAudioContext)();
+ master=ctx.createGain();master.gain.value=0;const comp=ctx.createDynamicsCompressor();an=ctx.createAnalyser();an.fftSize=512;master.connect(comp);comp.connect(ctx.destination);comp.connect(an);
+ live=buildGraph(ctx,master);slots.forEach(s=>s.wire())}
+function setLayer(k,v){if(!live)return;const sc=LAYERS.find(l=>l[0]===k)[2];live.layers[k].gain.setTargetAtTime(v*sc,ctx.currentTime,.8)}
+function liveSwell(){if(!live||!playing)return;const slow=mode==='sleep'?1.6:1;swellAt(live,ctx.currentTime,slow,true);swellT=setTimeout(liveSwell,(14+Math.random()*8)*1000*slow)}
+function chimeLoop(){if(playing&&live&&sess&&!sess.baked){const sc=scene.scale;noteAt(ctx,ctx.currentTime,midi(sc[Math.floor(Math.random()*sc.length)]),.25,live.layers.chime,4)}
+ chimeT=setTimeout(chimeLoop,(mode==='sleep'?5:2.5)*1000+Math.random()*5000)}
+function flash(){const fl=$('#flash');fl.style.opacity=1;setTimeout(()=>fl.style.opacity=0,2500);setCue('Are you dreaming?','Look at your hands')}
+function liveCue(){if(!live)return;cueInto(ctx,ctx.currentTime,+$('#lVol').value,master,live.rev);flash()}
+
+/* ---------- lock-screen mode: render the session to one MP3 ---------- */
+function startR(off){return new Promise((res,rej)=>{off.oncomplete=e=>res(e.renderedBuffer);try{const p=off.startRendering();if(p&&p.then)p.then(res,rej)}catch(e){rej(e)}})}
+function decode(c,ab){return new Promise((res,rej)=>{try{const p=c.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)}catch(e){rej(e)}})}
+async function renderLoop(){
+ const XF=6,tmp=new OfflineAudioContext(2,SR,SR),dec=[];
+ for(const s of slots)if(s.file){try{dec.push({s,b:await decode(tmp,await s.file.arrayBuffer())})}catch(e){}}
+ let Ls=240;dec.forEach(d=>{Ls=Math.max(Ls,Math.min(600,Math.ceil(d.b.duration/(1-d.s.vals().r))))});
+ const off=new OfflineAudioContext(2,SR*(Ls+XF),SR),m=off.createGain(),comp=off.createDynamicsCompressor();m.connect(comp);comp.connect(off.destination);
+ const g=buildGraph(off,m);
+ LAYERS.forEach(([k,,sc])=>{g.layers[k].gain.value=+$('#m-'+k).value*sc});
+ const slow=mode==='sleep'?1.6:1;
+ for(let t=0;t<Ls+XF;t+=(14+Math.random()*8)*slow)swellAt(g,t,slow,false);
+ for(let t=1;t<Ls+XF;t+=(mode==='sleep'?5:2.5)+Math.random()*5){const sc=scene.scale;noteAt(off,t,midi(sc[Math.floor(Math.random()*sc.length)]),.25,g.layers.chime,4)}
+ dec.forEach(({s,b})=>{const {v,r,h}=s.vals(),src=off.createBufferSource(),lp=off.createBiquadFilter(),dry=off.createGain(),wet=off.createGain();
+  src.buffer=b;src.loop=true;src.playbackRate.value=1-r;lp.frequency.value=9000-h*7800;dry.gain.value=v*(1-h*.5);wet.gain.value=v*h*1.2;
+  src.connect(lp);lp.connect(dry);dry.connect(m);lp.connect(wet);wet.connect(g.rev);src.start(0)});
+ const r=await startR(off),n=Ls*SR,x=XF*SR;
+ return [0,1].map(c=>{const d=r.getChannelData(c),o=new Float32Array(n);o.set(d.subarray(0,n));for(let i=0;i<x;i++){const k=i/x;o[i]=d[i]*Math.sqrt(k)+d[n+i]*Math.sqrt(1-k)}return o})}
+async function renderShot(fn,sec){const off=new OfflineAudioContext(2,SR*sec,SR),h=G(off),m=h.gain(1);m.connect(off.destination);
+ const rev=off.createConvolver();rev.buffer=h.impulse(4);h.chain(rev,h.gain(.7),m);fn(off,m,rev);const b=await startR(off);return [b.getChannelData(0),b.getChannelData(1)]}
+function plan(){const v=vol,fi=t=>Math.min(1,t/4);
+ if(mode==='meditate'){const d=(+$('#medDur').value||60)*60;return{total:d+12,dur:d,env:t=>v*fi(t)*(t>d?Math.max(0,1-(t-d)/10):1),ev:[[0,'bell'],[d,'bell']]}}
+ if(mode==='sleep'){const d=+$('#sleepDur').value*60;if(!d)return{loop:true,total:1200,dur:0,env:()=>v,ev:[]};const fl=d*.45;return{total:d,dur:d,env:t=>v*fi(t)*Math.min(1,Math.max(0,(d-t)/fl)),ev:[[0,'bell']]}}
+ const D=+$('#lDelay').value*60,E=+$('#lEvery').value*60,W=+$('#lWin').value*60,ev=[];for(let t=D;t<D+W;t+=E)ev.push([t,'cue']);
+ return{total:D+W+60,dur:0,delay:D,every:E,end:D+W,env:t=>v*fi(t)*(t>D+W?Math.max(0,1-(t-D-W)/60):1),ev}}
+async function encode(loop,p,shots,prog){
+ const enc=new lamejs.Mp3Encoder(2,SR,64),parts=[],N=loop[0].length,total=Math.floor(p.total*SR),B=1152*16,L16=new Int16Array(B),R16=new Int16Array(B);
+ const evs=p.ev.map(([t,w])=>({at:Math.floor(t*SR),b:shots[w]}));let blk=0;
+ for(let pos=0;pos<total;pos+=B){const m=Math.min(B,total-pos),act=evs.filter(e=>e.at<pos+m&&e.at+e.b[0].length>pos);
+  for(let i=0;i<m;i++){const q=pos+i,j=q%N,e=p.env(q/SR);let l=loop[0][j]*e,r=loop[1][j]*e;
+   for(const ev of act){const k=q-ev.at;if(k>=0&&k<ev.b[0].length){l+=ev.b[0][k];r+=ev.b[1][k]}}
+   L16[i]=Math.max(-32768,Math.min(32767,l*32767));R16[i]=Math.max(-32768,Math.min(32767,r*32767))}
+  const mp=enc.encodeBuffer(L16.subarray(0,m),R16.subarray(0,m));if(mp.length)parts.push(new Uint8Array(mp));
+  if(++blk%24===0){prog(pos/total);await new Promise(r=>setTimeout(r,0))}}
+ const f=enc.flush();if(f.length)parts.push(new Uint8Array(f));return new Blob(parts,{type:'audio/mpeg'})}
+const keyOf=()=>JSON.stringify([mode,scene.id,vol,LAYERS.map(([k])=>$('#m-'+k).value),$('#medDur').value,$('#sleepDur').value,$('#lDelay').value,$('#lEvery').value,$('#lWin').value,$('#lVol').value,slots.map(s=>s.file?[s.file.name,s.file.size,s.vals()]:0)]);
+const lockMode=()=>$('#lock').checked;
+function showProg(f){$('#bar').hidden=false;$('#bar i').style.width=Math.round(f*100)+'%'}
+async function prepare(){if(preparing)return;
+ if(typeof lamejs==='undefined'){setCue('Lock-screen mode unavailable','The audio encoder did not load. Turn the switch off to play live.');return}
+ preparing=true;const btn=$('#play');btn.disabled=true;btn.textContent='Preparing…';showProg(0);setCue('Preparing your session','Building the sound…');
+ await new Promise(r=>setTimeout(r,50));
+ try{const p=plan(),loop=await renderLoop(),lv=+$('#lVol').value;showProg(.03);
+  const shots={bell:await renderShot((c,m,rev)=>bellInto(c,0,.35,m,rev),8),cue:await renderShot((c,m,rev)=>cueInto(c,0,lv,m,rev),8)};
+  const blob=await encode(loop,p,shots,f=>{showProg(.03+f*.97);btn.textContent='Preparing… '+Math.round(f*100)+'%';$('#cueSub').textContent=Math.round(p.total/60)+' minutes of sound'});
+  if(prepared.url)URL.revokeObjectURL(prepared.url);
+  prepared={key:keyOf(),url:URL.createObjectURL(blob),plan:p};player.src=prepared.url;player.loop=!!p.loop;player.load();
+  setCue('Ready','Tap Start, then lock your phone')}
+ catch(e){setCue('Could not prepare',String(e&&e.message||e).slice(0,90))}
+ preparing=false;btn.disabled=false;$('#bar').hidden=true;label()}
+function setMedia(){try{if('mediaSession' in navigator&&window.MediaMetadata){navigator.mediaSession.metadata=new MediaMetadata({title:scene.name,artist:'Dream Machine',album:{meditate:'Meditation',sleep:'Sleep',lucid:'Lucid dreaming'}[mode]});
+ navigator.mediaSession.setActionHandler('pause',()=>stop(false));navigator.mediaSession.setActionHandler('play',()=>{if(!playing)startBaked()})}}catch(e){}}
+async function startBaked(){try{player.currentTime=0;await player.play()}catch(e){setCue('Tap Start again','Your phone blocked playback');return}
+ const p=prepared.plan;playing=true;sess={t0:Date.now(),baked:true,dur:p.dur,next:p.delay,every:p.every,end:p.end,ci:-1};onStarted();setMedia()}
+player.addEventListener('ended',()=>{if(playing)stop(true)});
+
+/* ---------- session control ---------- */
+function onStarted(){$('#stage').classList.remove('paused');label();$('#cueSub').textContent=scene.name;
+ try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>wakeLock=w,()=>{})}catch(e){}}
+async function startLive(){initLive();try{await ctx.resume()}catch(e){}
+ playing=true;LAYERS.forEach(([k])=>setLayer(k,+$('#m-'+k).value));live.binR.frequency.value=200+scene.beat;
+ master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setTargetAtTime(vol,ctx.currentTime,1.2);
+ const t0=Date.now();
+ if(mode==='meditate')sess={t0,dur:+$('#medDur').value*60};else if(mode==='sleep')sess={t0,dur:+$('#sleepDur').value*60};else sess={t0,dur:0,next:+$('#lDelay').value*60};
+ clearTimeout(swellT);liveSwell();slots.forEach(s=>s.play());if(mode!=='lucid')bellInto(ctx,ctx.currentTime,.35,master,live.rev);onStarted()}
+function stop(done){if(!playing)return;playing=false;$('#stage').classList.add('paused');
+ const el=sess?(Date.now()-sess.t0)/1000:0,baked=sess&&sess.baked;if(done||el>=600){store.set('done',store.get('done',0)+1);checkUnlocks()}
+ sess=null;clearTimeout(swellT);
+ if(baked)player.pause();else if(ctx){master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setTargetAtTime(0,ctx.currentTime,.6);setTimeout(()=>{if(!playing)slots.forEach(s=>s.pause())},2500)}
+ setCue(done?'Session complete':'Ready when you are',done?'Sessions finished: '+store.get('done',0):'Headphones recommended');
+ try{wakeLock&&wakeLock.release();wakeLock=null}catch(e){}label()}
+function label(){if(preparing)return;$('#play').textContent=playing?'Stop':lockMode()?(prepared.key===keyOf()?'Start':'Prepare'):'Begin'}
+function setCue(a,b){$('#cueTxt').textContent=a;if(b!=null)$('#cueSub').textContent=b}
+const fmt=s=>{s=Math.max(0,Math.round(s));const m=Math.floor(s/60);return m+':'+String(s%60).padStart(2,'0')};
+
+setInterval(()=>{if(!playing||!sess)return;
+ if(sess.baked&&!player.loop)sess.t0=Date.now()-player.currentTime*1000;
+ const el=(Date.now()-sess.t0)/1000,guide=$('#breath').value!=='none';
+ if(mode==='meditate'){if(!sess.baked&&sess.dur&&el>=sess.dur){bellInto(ctx,ctx.currentTime,.4,master,live.rev);stop(true);return}
+  if(!guide)setCue('Rest here',sess.dur?fmt(sess.dur-el)+' left':fmt(el))}
+ else if(mode==='sleep'){if(!sess.dur){setCue('Let go','Playing all night');return}
+  const left=sess.dur-el;if(!sess.baked){if(left<=0){stop(true);return}const fl=sess.dur*.45;if(left<fl)master.gain.setTargetAtTime(vol*Math.max(0,left/fl),ctx.currentTime,2)}
+  setCue('Let go',fmt(left)+' until silence')}
+ else if(sess.baked){if(el<sess.next)setCue('Drift off',"I'll notice I'm dreaming · cues in "+fmt(sess.next-el));
+  else if(el<sess.end){const i=Math.floor((el-sess.next)/sess.every);if(i>sess.ci){sess.ci=i;flash()}else if((el-sess.next)%sess.every>8)setCue('Dreaming…','Next cue in '+fmt(sess.every-(el-sess.next)%sess.every))}
+  else setCue('Rest','Cues are finished for tonight')}
+ else{const D=+$('#lDelay').value*60,E=+$('#lEvery').value*60,W=+$('#lWin').value*60;
+  if(el>=sess.next&&el<D+W){liveCue();sess.next+=E}
+  else if(el<D)setCue('Drift off',"I'll notice I'm dreaming · cues in "+fmt(D-el));
+  else if(el>=D+W)setCue('Rest','Cues are finished for tonight');
+  else if(el-(sess.next-E)>8)setCue('Dreaming…','Next cue in '+fmt(sess.next-el))}
+},1000);
+
+/* ---------- orb ---------- */
+const orb=$('#orb'),buf=new Uint8Array(512);let lvl=0;
+function frame(t){let s=.86+.04*Math.sin(t/2600);
+ if(an&&playing&&sess&&!sess.baked){an.getByteTimeDomainData(buf);let r=0;for(let i=0;i<buf.length;i++){const x=(buf[i]-128)/128;r+=x*x}lvl=lvl*.9+Math.sqrt(r/buf.length)*.1;s+=Math.min(.12,lvl*.8)}
+ if(playing&&mode==='meditate'&&$('#breath').value!=='none'&&sess){const pat=BREATH[$('#breath').value],tot=pat.reduce((a,p)=>a+p[1],0);
+  let x=((Date.now()-sess.t0)/1000)%tot,i=0;while(i<pat.length-1&&x>pat[i][1]){x-=pat[i][1];i++}
+  const prev=pat[(i+pat.length-1)%pat.length][2],k=Math.min(1,x/pat[i][1]),e=.5-.5*Math.cos(Math.PI*k),b=prev+(pat[i][2]-prev)*e;
+  s=.7+.42*b;const el=(Date.now()-sess.t0)/1000;setCue(pat[i][0],sess.dur?fmt(sess.dur-el)+' left':fmt(el))}
+ orb.style.transform='scale('+s.toFixed(3)+')';requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+
+/* ---------- dreams ---------- */
+function checkUnlocks(){const h=new Date().getHours();SCENES.forEach(s=>{if(s.ok(h))unlocked.add(s.id)});store.set('unlocked',[...unlocked]);renderScenes()}
+function renderScenes(){$('#scenes').innerHTML=SCENES.map(s=>{const open=unlocked.has(s.id);return `<button class="scene" style="--c1:${s.c[0]};--c2:${s.c[1]}" data-s="${s.id}" aria-pressed="${s===scene}" ${open?'':'disabled'}><b>${s.name}</b><small>${open?(s===scene?'Selected':'Tap to enter'):s.hint}</small></button>`}).join('')}
+function applyScene(s){scene=s;store.set('scene',s.id);LAYERS.forEach(([k])=>{const v=s.mix[k]||0;$('#m-'+k).value=v;setLayer(k,v)});saveMix();
+ if(live&&ctx)live.binR.frequency.setTargetAtTime(200+s.beat,ctx.currentTime,2);if(playing)$('#cueSub').textContent=s.name;renderScenes();label()}
+
+/* ---------- mixer ---------- */
+$('#mix').innerHTML=LAYERS.map(([k,n])=>`<label for="m-${k}">${n}</label><input type="range" id="m-${k}" min="0" max="1" step="0.01">`).join('')+
+ `<label for="mvol">Volume</label><input type="range" id="mvol" min="0" max="1" step="0.01" value="${vol}">`;
+function saveMix(){const m={};LAYERS.forEach(([j])=>m[j]=+$('#m-'+j).value);store.set('mix',m)}
+const lastScene=store.get('scene','drift');scene=SCENES.find(s=>s.id===lastScene&&unlocked.has(s.id))||SCENES[0];
+const mixVals=store.get('mix',null);
+LAYERS.forEach(([k])=>{const el=$('#m-'+k);el.value=mixVals&&mixVals[k]!=null?mixVals[k]:(scene.mix[k]||0);el.addEventListener('input',()=>{setLayer(k,+el.value);saveMix()})});
+$('#mvol').addEventListener('input',e=>{vol=+e.target.value;store.set('vol',vol);if(ctx&&playing&&sess&&!sess.baked)master.gain.setTargetAtTime(vol,ctx.currentTime,.3)});
+
+/* ---------- your own sounds ---------- */
+function makeSlot(i){const id='s'+i,box=document.createElement('div');
+ box.innerHTML=`<label class="file"><input type="file" accept="audio/*" id="${id}f"><span id="${id}n">Load sound ${i+1}</span></label>
+ <div class="mix"><label for="${id}v">Level</label><input type="range" id="${id}v" min="0" max="1" step="0.01" value="0.6">
+ <label for="${id}r">Slow down</label><input type="range" id="${id}r" min="0" max="0.5" step="0.01" value="0.15">
+ <label for="${id}h">Haze</label><input type="range" id="${id}h" min="0" max="1" step="0.01" value="0.5"></div>`;
+ $('#slots').appendChild(box);
+ const a=new Audio();a.loop=true;a.preservesPitch=false;a.webkitPreservesPitch=false;a.mozPreservesPitch=false;
+ const s={a,file:null,wired:false,g:null,lp:null,wet:null,
+  vals(){return{v:+$('#'+id+'v').value,r:+$('#'+id+'r').value,h:+$('#'+id+'h').value}},
+  wire(){if(this.wired||!ctx)return;const src=ctx.createMediaElementSource(a);this.lp=ctx.createBiquadFilter();this.g=ctx.createGain();this.wet=ctx.createGain();this.g.gain.value=0;this.wet.gain.value=0;
+   src.connect(this.lp);this.lp.connect(this.g);this.g.connect(master);this.lp.connect(this.wet);this.wet.connect(live.rev);this.wired=true;this.upd()},
+  upd(){const {v,r,h}=this.vals();a.playbackRate=1-r;if(!this.wired)return;const t=ctx.currentTime;
+   this.g.gain.setTargetAtTime(v*(1-h*.5),t,.3);this.wet.gain.setTargetAtTime(v*h*1.2,t,.3);this.lp.frequency.setTargetAtTime(9000-h*7800,t,.3)},
+  play(){if(a.src){this.wire();a.play().catch(()=>{})}},pause(){a.pause()}};
+ $('#'+id+'f').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(a.src)URL.revokeObjectURL(a.src);s.file=f;a.src=URL.createObjectURL(f);$('#'+id+'n').textContent=f.name;s.upd();if(playing&&sess&&!sess.baked)s.play();label()});
+ ['v','r','h'].forEach(x=>$('#'+id+x).addEventListener('input',()=>s.upd()));
+ return s}
+slots=[makeSlot(0),makeSlot(1)];
+
+/* ---------- controls and saved settings ---------- */
+['medDur','breath','sleepDur','lDelay','lEvery','lWin','lVol'].forEach(id=>{const el=$('#'+id),v=store.get('f-'+id,null);if(v!=null)el.value=v;el.addEventListener('change',()=>store.set('f-'+id,el.value))});
+$('#lock').checked=store.get('lock',true);
+$('#lock').addEventListener('change',()=>{if(playing)stop(false);store.set('lock',$('#lock').checked);label()});
+document.addEventListener('input',label);document.addEventListener('change',label);
+$('#play').addEventListener('click',()=>{if(playing)return stop(false);if(!lockMode())return startLive();if(prepared.key===keyOf())startBaked();else prepare()});
+function setMode(m){mode=m;store.set('mode',m);$$('.tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.m===m));$$('.panel[data-p]').forEach(p=>p.hidden=p.dataset.p!==m);label()}
+$$('.tabs button').forEach(b=>b.addEventListener('click',()=>{if(playing)stop(false);setMode(b.dataset.m)}));
+$('#scenes').addEventListener('click',e=>{const b=e.target.closest('.scene');if(!b||b.disabled)return;applyScene(SCENES.find(s=>s.id===b.dataset.s))});
+$('#testCue').addEventListener('click',async()=>{initLive();try{await ctx.resume()}catch(e){}
+ if(!playing||(sess&&sess.baked)){master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setTargetAtTime(vol,ctx.currentTime,.05);setTimeout(()=>{if(!playing||(sess&&sess.baked))master.gain.setTargetAtTime(0,ctx.currentTime,.5)},6000)}liveCue()});
+let lastTap=0;$('#dark').addEventListener('click',()=>$('#veil').classList.add('on'));
+$('#veil').addEventListener('click',()=>{const n=Date.now();if(n-lastTap<500)$('#veil').classList.remove('on');lastTap=n});
+
+setMode(store.get('mode','meditate'));checkUnlocks();chimeLoop();label();
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body></html>
