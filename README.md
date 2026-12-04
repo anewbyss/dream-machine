@@ -10,6 +10,7 @@ It runs in the browser, installs to the home screen and works with no internet a
 - **Lucid**: wake-back-to-bed support. After a delay, soft chimes play every few minutes as a cue that you are dreaming.
 - **Dreams**: five sound scenes. Some open only at certain hours or after you finish 3 sessions.
 - **Mixer**: rain, ocean, wind, low hum, deep horn, pad, chimes and binaural beats, plus two slots for your own audio files, with slow-down and haze.
+- **Room (microphone)**: eight live effects that turn the sounds around you into the dream (Echoes, Slow motion, Deep time, Choir, Shimmer, Rewind, Freeze, Pulse), built on a granular AudioWorklet (`room-worklet.js`); each dream picks its own effect. Sudden sounds ring chimes, the room's loudness swells the music, Meditate can follow your breathing, Lucid cues wait for stillness, and a quiet room or a steady hum unlocks hidden dreams. Nothing is recorded or stored.
 - **Sections and moods**: a long track with a known section map gets a list of sections, each labelled with a mood (Still, Weightless, Deep current, Drifting, Letting go, Rising, Soaring, Restless) worked out from its loudness, brightness, bass and movement. Tap one to jump there, or let each mode start at a section that suits it. Maps hold only times and mood words.
 - **Your own tracks**: files you load are saved only on your device (in the browser's IndexedDB storage), never uploaded, so they work offline. Long tracks play straight through and resume where you left off; short ones can loop into the mix.
 

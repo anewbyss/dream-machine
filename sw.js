@@ -1,10 +1,11 @@
 // Offline cache for Dream Machine. Bump VERSION whenever any app file changes.
-const VERSION = 'dm-v9';
+const VERSION = 'dm-v11';
 const FILES = [
   './',
   'index.html',
   'manifest.webmanifest',
   'vendor/lame.min.js',
+  'room-worklet.js',
   'fonts/cormorant.woff',
   'fonts/inter.woff',
   'icons/icon-192.png',

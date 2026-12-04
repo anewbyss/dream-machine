@@ -59,6 +59,14 @@ button:focus-visible,select:focus-visible,input:focus-visible,label.file:focus-w
 .sw.flat{margin:0;padding:0;background:none}
 .meter{height:8px;border-radius:4px;background:#1d2030;overflow:hidden}.meter i{display:block;height:100%;width:0;background:var(--ac);transition:width .15s}
 #pname{flex:1 1 160px;min-height:44px;font:inherit;font-size:16px;color:var(--ink);background:#1b1e29;border:1px solid var(--line);border-radius:10px;padding:0 12px}
+.roomlive{display:flex;align-items:center;gap:12px;margin-top:10px}.roomlive .meter{flex:1}.roomlive span{font-size:13px;color:var(--mute);min-width:9em;text-align:right}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:#181b26;font-size:14px;cursor:pointer}
+.chips button[aria-checked=true]{border-color:var(--ac);background:#2a2228;color:var(--ink)}
+.roompill{display:flex;align-items:center;gap:10px;width:100%;margin:10px 0 0;padding:12px 14px;min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--panel);text-align:left;cursor:pointer}
+.roompill i{flex:none;width:10px;height:10px;border-radius:50%;background:#3a3e52}.roompill[aria-pressed=true] i{background:var(--ac);box-shadow:0 0 12px 2px var(--ac)}
+.roompill span{flex:1;font-size:15px;font-weight:500}.roompill small{color:var(--mute);font-size:13px}
+#toast{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top));transform:translate(-50%,-140%);background:#22202a;border:1px solid var(--ac);color:var(--ink);padding:12px 18px;border-radius:14px;font-size:15px;z-index:11;transition:transform .5s;max-width:90vw;text-align:center}
+#toast.on{transform:translate(-50%,0)}
 .hint{color:var(--mute);font-size:13px;line-height:1.45;margin:0}
 .sep{height:1px;background:var(--line);margin:6px 0 10px}
 .ghost.small{min-height:44px;padding:0 16px;font-size:15px}
@@ -106,6 +114,8 @@ label.file input{position:absolute;opacity:0;width:1px;height:1px}
 <div class="bar" id="bar" hidden><i></i></div>
 <label class="sw"><input type="checkbox" id="lock"><span><b>Keep playing when the screen locks</b><small>Builds the session as one track first, so it keeps going after you lock your phone</small></span></label>
 
+<button class="roompill" id="roomPill" aria-pressed="false"><i></i><span id="roomPillTxt">Room listening off</span><small>Tap to listen</small></button>
+
 <div class="tabs" role="tablist">
 <button role="tab" data-m="meditate" aria-selected="true">Meditate</button>
 <button role="tab" data-m="sleep" aria-selected="false">Sleep</button>
@@ -114,7 +124,7 @@ label.file input{position:absolute;opacity:0;width:1px;height:1px}
 <section class="panel" data-p="meditate">
 <p>Breathe with the light. It grows as you breathe in and settles as you breathe out. A bell marks the start and the end.</p>
 <div class="f"><label for="medDur">Length</label><select id="medDur"><option value="5">5 min</option><option value="10" selected>10 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="0">Open-ended</option></select>
-<label for="breath">Breathing</label><select id="breath"><option value="calm">Slow and even</option><option value="box">Box breathing</option><option value="478">4-7-8</option><option value="none">No guide</option></select></div>
+<label for="breath">Breathing</label><select id="breath"><option value="calm">Slow and even</option><option value="box">Box breathing</option><option value="478">4-7-8</option><option value="mic">Follow my breath (mic)</option><option value="none">No guide</option></select></div>
 <p class="hint" id="breathInfo"></p>
 </section>
 <section class="panel" data-p="sleep" hidden>
@@ -129,8 +139,24 @@ label.file input{position:absolute;opacity:0;width:1px;height:1px}
 <label for="lWin">Keep cueing for</label><select id="lWin"><option value="30">30 min</option><option value="45">45 min</option><option value="60" selected>1 hour</option><option value="90">90 min</option></select>
 <label for="lVol">Cue loudness</label><input type="range" id="lVol" min="0.05" max="1" step="0.05" value="0.35">
 <label>Test</label><button class="ghost" id="testCue" style="min-height:44px">Play a cue</button></div>
+<p>With room listening on, cues wait until the room has been still for 2 minutes, so they don't play while you're still moving.</p>
 <p>During the day, do a reality check whenever you hear a chime: look at your hands, count your fingers and ask, “Am I dreaming?”</p>
 </section>
+
+<h2>Room</h2>
+<p class="sub">Like the original, the app listens through the mic and turns the sounds around you into part of the dream.</p>
+<div class="panel">
+<label class="sw flat"><input type="checkbox" id="micOn"><span><b>Listen to the room</b><small>Nothing is recorded or saved. Works while the screen is on: turn the lock switch off and use Dark screen. Headphones stop it hearing itself.</small></span></label>
+<div class="roomlive"><div class="meter"><i id="micMeter"></i></div><span id="roomState">Off</span></div>
+<p class="hint" style="margin:12px 0 6px">Room effect</p>
+<div class="chips" id="roomModes" role="radiogroup" aria-label="Room effect"></div>
+<p class="hint" id="roomDesc" style="margin:2px 0 8px"></p>
+<label class="chk"><input type="checkbox" id="roomAuto"> Each dream picks its own effect</label>
+<div class="mix" style="margin-top:4px"><label for="micMix">Room level</label><input type="range" id="micMix" min="0" max="1" step="0.01" value="0.55">
+<label for="micSens">Chimes</label><input type="range" id="micSens" min="0" max="1" step="0.01" value="0.5">
+<label for="micDrive">Shapes music</label><input type="range" id="micDrive" min="0" max="1" step="0.01" value="0.5"></div>
+<p class="hint" id="roomMsg">Also: in Meditate, choose "Follow my breath" and the light breathes with you. In Lucid, cues wait until the room has been still for 2 minutes. A quiet room for 2 minutes opens Hush, and humming one steady note for 4 seconds opens Choir.</p>
+</div>
 
 <h2>Dreams</h2>
 <p class="sub">Swipe through 9 open dreams. More open at certain hours, in a quiet room and as you finish sessions, and you can save your own mix as a dream in the mixer.</p>
@@ -143,16 +169,6 @@ label.file input{position:absolute;opacity:0;width:1px;height:1px}
 <div class="mix" id="mix"></div>
 <div class="row" style="justify-content:space-between;margin-top:8px"><p class="hint" style="margin:0;flex:1 1 200px">With the lock switch on, changes apply the next time you tap Prepare.</p><button class="ghost small" id="resetMix">Reset to this dream</button></div>
 <div class="row" style="margin-top:10px"><input id="pname" maxlength="24" placeholder="Name this mix" aria-label="Name for your mix"><button class="ghost small" id="psave">Save as a dream</button><button class="ghost small" id="pdel" hidden>Delete this dream</button></div>
-</div>
-
-<h2>Room</h2>
-<p class="sub">Like the original, the app can listen through the mic and fold the sounds around you into the dream.</p>
-<div class="panel">
-<label class="sw flat"><input type="checkbox" id="micOn"><span><b>Listen to the room</b><small>Voices and room sounds become echoes, and sudden sounds ring chimes. Nothing is recorded or saved.</small></span></label>
-<div class="mix" style="margin-top:6px"><label for="micMix">Room echo</label><input type="range" id="micMix" min="0" max="1" step="0.01" value="0.5">
-<label for="micSens">Chimes from sound</label><input type="range" id="micSens" min="0" max="1" step="0.01" value="0.5">
-<label>Room</label><div class="meter"><i id="micMeter"></i></div></div>
-<p class="hint" id="roomMsg">Works while the screen is on, so turn the lock switch off and use Dark screen. Headphones stop it hearing itself. A room that stays quiet for 2 minutes opens a new dream.</p>
 </div>
 
 <h2>Your music</h2>
@@ -168,7 +184,7 @@ label.file input{position:absolute;opacity:0;width:1px;height:1px}
 <p><b>Sound credits:</b> Rain by alex36917 and Waves by Luftrum (Freesound, CC BY 3.0/4.0, loudness levelled and looped); Summer night by Lisa Redfern and Fireplace by ezwa (SoundBible, public domain); selected via the open-source Blanket app. Thunder, wind and music are synthesized. Full list in CREDITS.md in the project.</p>
 </details>
 </main>
-<div id="veil">double-tap to return</div><div id="flash"></div>
+<div id="veil">double-tap to return</div><div id="flash"></div><div id="toast" role="status" aria-live="polite"></div>
 
 <script src="vendor/lame.min.js"></script>
 <script>
@@ -202,10 +218,13 @@ const SCENES=[
   mix:{wind:.15,ocean:.25,pad:.6,chime:.45,horn:.1,binaural:.2},chords:[[41,48,53,57],[43,50,55,59],[36,43,48,52]],scale:[65,67,69,72,74,77]},
  {id:'hush',name:'Hush',hint:'Opens when the room stays quiet for 2 minutes',c:['#2a3150','#090b14'],ok:()=>store.get('hush',false),beat:5,
   mix:{wind:.12,ocean:.2,hum:.2,horn:.2,pad:.5,chime:.22,binaural:.25},chords:[[43,50,55,59],[40,47,52,57],[45,52,57,60]],scale:[67,71,72,74,76,79]},
+ {id:'choir',name:'Choir',hint:'Opens when you hum one steady note for 4 seconds',c:['#4a2a3e','#10080d'],ok:()=>store.get('choir',false),beat:6,
+  mix:{pad:.5,horn:.3,chime:.15,hum:.2,ocean:.15,binaural:.2},chords:[[41,48,53,57],[38,45,50,53],[43,50,55,59]],scale:[65,67,69,72,74,77]},
  {id:'deep',name:'The deep',hint:'Opens after 3 sessions',c:['#103a3e','#04090c'],ok:()=>store.get('done',0)>=3,beat:2,
   mix:{ocean:.55,hum:.45,horn:.5,pad:.2,chime:.08,binaural:.3},chords:[[26,33,38,41],[24,31,36,39],[29,36,41,44]],scale:[50,53,55,57,60]}
 ];
-const GLOW={drift:'#ff9a76',rain:'#7fc4ff',limbo:'#c79bff',dawn:'#ffc27a',deep:'#5fe0c8',hush:'#b8c4ff',storm:'#a9c7ff',oceannight:'#6fd0ff',campfire:'#ffab5e',summer:'#c8f08a',rainforest:'#7fe0a0',snow:'#e6f0ff',zerog:'#ff8fd8'};SCENES.forEach(s=>s.glow=GLOW[s.id]);
+const GLOW={drift:'#ff9a76',rain:'#7fc4ff',limbo:'#c79bff',dawn:'#ffc27a',deep:'#5fe0c8',hush:'#b8c4ff',choir:'#ffc6e0',storm:'#a9c7ff',oceannight:'#6fd0ff',campfire:'#ffab5e',summer:'#c8f08a',rainforest:'#7fe0a0',snow:'#e6f0ff',zerog:'#ff8fd8'};SCENES.forEach(s=>s.glow=GLOW[s.id]);
+const ROOMDEF={drift:'echoes',rain:'slow',storm:'echoes',oceannight:'slow',campfire:'pulse',summer:'shimmer',rainforest:'echoes',snow:'shimmer',zerog:'rewind',limbo:'deep',dawn:'shimmer',hush:'freeze',choir:'choir',deep:'deep'};SCENES.forEach(s=>s.room=ROOMDEF[s.id]||'echoes');
 // your saved mixes become dreams of their own
 const esc=t=>String(t).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const fromCustom=x=>{const base=SCENES.find(s=>s.id===x.base)||SCENES[0];return Object.assign({},base,{id:x.id,name:x.name,base:x.base,hint:'Your mix',mix:x.mix,ok:()=>true,custom:true})};
@@ -376,7 +395,7 @@ async function startLive(){initLive();try{await ctx.resume()}catch(e){}
  master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setTargetAtTime(vol,ctx.currentTime,1.2);
  const t0=Date.now();
  if(mode==='meditate')sess={t0,dur:+$('#medDur').value*60};else if(mode==='sleep')sess={t0,dur:+$('#sleepDur').value*60};else sess={t0,dur:0,next:+$('#lDelay').value*60};
- clearTimeout(swellT);liveSwell();clearTimeout(thT);thT=setTimeout(liveThunder,(6+Math.random()*10)*1000);slots.forEach(s=>s.play());if($('#micOn').checked)micStart();if(mode!=='lucid')bellInto(ctx,ctx.currentTime,.35,master,live.rev);onStarted()}
+ clearTimeout(swellT);liveSwell();clearTimeout(thT);thT=setTimeout(liveThunder,(6+Math.random()*10)*1000);slots.forEach(s=>s.play());if($('#micOn').checked||(mode==='meditate'&&$('#breath').value==='mic'))micStart();if(mode!=='lucid')bellInto(ctx,ctx.currentTime,.35,master,live.rev);onStarted()}
 function stop(done){if(!playing)return;playing=false;$('#stage').classList.add('paused');
  const el=sess?(Date.now()-sess.t0)/1000:0,baked=sess&&sess.baked;if(done||el>=600){store.set('done',store.get('done',0)+1);checkUnlocks()}
  sess=null;clearTimeout(swellT);clearTimeout(thT);micStop();
@@ -399,7 +418,7 @@ setInterval(()=>{if(!playing||!sess)return;slots.forEach(s=>s.tick());
   else if(el<sess.end){const i=Math.floor((el-sess.next)/sess.every);if(i>sess.ci){sess.ci=i;flash()}else if((el-sess.next)%sess.every>8)setCue('Dreaming…','Next cue in '+fmt(sess.every-(el-sess.next)%sess.every))}
   else setCue('Rest','Cues are finished for tonight')}
  else{const D=+$('#lDelay').value*60,E=+$('#lEvery').value*60,W=+$('#lWin').value*60;
-  if(el>=sess.next&&el<D+W){liveCue();sess.next+=E}
+  if(el>=sess.next&&el<D+W){if(mic&&performance.now()-mic.active<120000){sess.next=el+20;setCue('Waiting for stillness','The cue plays after 2 quiet minutes')}else{liveCue();sess.next+=E}}
   else if(el<D)setCue('Drift off',"I'll notice I'm dreaming · cues in "+fmt(D-el));
   else if(el>=D+W)setCue('Rest','Cues are finished for tonight');
   else if(el-(sess.next-E)>8)setCue('Dreaming…','Next cue in '+fmt(sess.next-el))}
@@ -414,8 +433,11 @@ const rgba=(c,a)=>{const n=parseInt(c.slice(1),16);return 'rgba('+(n>>16)+','+(n
 const motes=Array.from({length:110},()=>({a:Math.random()*6.283,r:Math.random(),s:.025+Math.random()*.05,z:.5+Math.random()*1.5,w:.15+Math.random()*.35}));
 const stars=Array.from({length:80},()=>({x:Math.random(),y:Math.random(),z:Math.random(),p:Math.random()*6.283}));
 function ripple(){ripples.push(performance.now())}
+let micB=.5;
 function breath(t){
- if(playing&&mode==='meditate'&&$('#breath').value!=='none'&&sess){const pat=BREATH[$('#breath').value],tot=pat.reduce((a,p)=>a+p[1],0),el=(Date.now()-sess.t0)/1000;
+ if(playing&&mode==='meditate'&&$('#breath').value==='mic'&&sess&&mic){const el=(Date.now()-sess.t0)/1000;micB+=(mic.breath-micB)*.08;
+  setCue(mic.breathing?'Breathing with you':'Breathe a little louder',sess.dur?fmt(sess.dur-el)+' left':fmt(el));return micB}
+ if(playing&&mode==='meditate'&&$('#breath').value!=='none'&&sess){const pat=BREATH[$('#breath').value]||BREATH.calm,tot=pat.reduce((a,p)=>a+p[1],0),el=(Date.now()-sess.t0)/1000;
   let x=el%tot,i=0;while(i<pat.length-1&&x>pat[i][1]){x-=pat[i][1];i++}
   const prev=pat[(i+pat.length-1)%pat.length][2],k=Math.min(1,x/pat[i][1]),e=.5-.5*Math.cos(Math.PI*k);
   setCue(pat[i][0],sess.dur?fmt(sess.dur-el)+' left':fmt(el));return prev+(pat[i][2]-prev)*e}
@@ -445,7 +467,7 @@ requestAnimationFrame(frame);
 /* ---------- dreams ---------- */
 function checkUnlocks(){const h=new Date().getHours();SCENES.forEach(s=>{if(s.ok(h))unlocked.add(s.id)});store.set('unlocked',[...unlocked]);renderScenes()}
 function renderScenes(){$('#scenes').innerHTML=SCENES.map(s=>{const open=unlocked.has(s.id);return `<button class="scene" style="--c1:${s.c[0]};--c2:${s.c[1]}" data-s="${s.id}" aria-pressed="${s===scene}" ${open?'':'disabled'}><i class="dot" style="--g:${s.glow}"></i><b>${esc(s.name)}</b><small>${open?(s===scene?'Selected':s.custom?'Your mix':'Tap to enter'):s.hint}</small></button>`}).join('')}
-function applyScene(s){scene=s;ripple();$('#pdel').hidden=!s.custom;store.set('scene',s.id);LAYERS.forEach(([k])=>{const v=s.mix[k]||0;$('#m-'+k).value=v;setLayer(k,v)});saveMix();
+function applyScene(s){scene=s;ripple();setTimeout(roomApply,0);$('#pdel').hidden=!s.custom;store.set('scene',s.id);LAYERS.forEach(([k])=>{const v=s.mix[k]||0;$('#m-'+k).value=v;setLayer(k,v)});saveMix();
  if(live&&ctx)live.binR.frequency.setTargetAtTime(200+s.beat,ctx.currentTime,2);if(playing)$('#cueSub').textContent=s.name;renderScenes();label()}
 
 /* ---------- mixer ---------- */
@@ -573,37 +595,82 @@ setInterval(drawMaps,1000);
 $('#journey').addEventListener('click',e=>{const s=trackSlot();if(!s)return;const sv=$('#jsvg'),r=sv.getBoundingClientRect();if(e.target.closest('svg'))s.seek(Math.max(0,Math.min(s.len-5,(e.clientX-r.left)/r.width*s.len)));else $('#'+s.id+'svg').scrollIntoView({behavior:'smooth',block:'center'})});
 
 /* ---------- room listening (microphone, live mode only) ---------- */
-let mic=null;
+const ROOM={echoes:['Echoes','Your sounds return as long, darkening echoes'],slow:['Slow motion','Everything you hear replays at half speed, an octave down'],
+ deep:['Deep time','Slowed even further into a low, smeared undertow'],choir:["Choir","Your voice is copied into the dream's chord, so humming becomes a choir"],
+ shimmer:['Shimmer','Sounds rise an octave and sparkle above the music'],rewind:['Rewind','Fragments of the room play backwards'],
+ freeze:['Freeze','A sudden sound freezes into a glowing chord for a few seconds'],pulse:['Pulse','The room comes back in slow, breathing waves']};
+let mic=null,workletReady=null;
 const roomMsg=t=>{$('#roomMsg').textContent=t};
+let toastT;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),4500)}
+function roomPill(){const on=$('#micOn').checked,live=!!mic;$('#roomPill').setAttribute('aria-pressed',on);$('#roomPillTxt').textContent=on?'Room: '+ROOM[roomMode()][0]:'Room listening off';
+ $('#roomPill small').textContent=!on?'Tap to listen':live?($('#roomState').textContent.split(' · ')[1]||'listening'):lockMode()?'needs lock switch off':'starts with Begin'}
+$('#roomPill').addEventListener('click',()=>{const c=$('#micOn');c.checked=!c.checked;c.dispatchEvent(new Event('change'))});
+setInterval(roomPill,700);
+const roomMode=()=>$('#roomAuto').checked?(scene.room||'echoes'):store.get('roomMode','echoes');
+function chordRates(){const ch=scene.chords[0],r=ch[0],iv=[...new Set(ch.map(n=>(n-r)%12))];return iv.map(x=>Math.pow(2,x/12)).concat([.5])}
+function roomParams(m){return {echoes:{density:0},slow:{rates:[.5],size:.4,density:9,jitter:.3,delay:.1,reverse:0,pulse:0},deep:{rates:[.33,.5],size:.65,density:8,jitter:.5,delay:.2,reverse:0,pulse:0},
+ choir:{rates:chordRates(),size:.22,density:26,jitter:.04,delay:.03,reverse:0,pulse:0},shimmer:{rates:[2,1.5,1],size:.25,density:16,jitter:.35,delay:.1,reverse:0,pulse:0},
+ rewind:{rates:[1,.75],size:.55,density:7,jitter:.8,delay:.3,reverse:1,pulse:0},freeze:{rates:[1,.5,2],size:.45,density:14,jitter:.3,delay:.05,reverse:0,pulse:0},
+ pulse:{rates:[1,.5],size:.3,density:12,jitter:.2,delay:.1,reverse:0,pulse:.8}}[m]}
+function renderRoomModes(){const cur=roomMode();$('#roomModes').innerHTML=Object.entries(ROOM).map(([k,v])=>`<button role="radio" data-r="${k}" aria-checked="${k===cur}">${v[0]}</button>`).join('');$('#roomDesc').textContent=ROOM[cur][1]+($('#roomAuto').checked?' (chosen by '+scene.name+')':'')}
+function roomApply(){renderRoomModes();if(!mic||!ctx)return;const m=roomMode(),t=ctx.currentTime;
+ if(mic.node){mic.node.port.postMessage({p:Object.assign({freeze:false},roomParams(m))})}
+ mic.echoG.gain.setTargetAtTime(m==='echoes'||!mic.node?1:.2,t,.4);if(mic.grainG)mic.grainG.gain.setTargetAtTime(m==='echoes'?0:1.4,t,.4)}
 async function micStart(){if(mic)return true;initLive();try{await ctx.resume()}catch(e){}
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){roomMsg("This browser can't use the microphone here. Open the app from its own link in Safari.");return false}
- try{const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}});
-  const src=ctx.createMediaStreamSource(stream),an2=ctx.createAnalyser(),hp=ctx.createBiquadFilter(),lp=ctx.createBiquadFilter(),inG=ctx.createGain(),out=ctx.createGain(),
-   d1=ctx.createDelay(3),d2=ctx.createDelay(3),f1=ctx.createGain(),f2=ctx.createGain(),dk1=ctx.createBiquadFilter(),dk2=ctx.createBiquadFilter(),dry=ctx.createGain(),wet=ctx.createGain(),chimes=ctx.createGain();
-  an2.fftSize=1024;hp.type='highpass';hp.frequency.value=90;lp.frequency.value=1900;d1.delayTime.value=.73;d2.delayTime.value=1.19;f1.gain.value=.58;f2.gain.value=.52;dk1.frequency.value=1500;dk2.frequency.value=1100;dry.gain.value=.12;wet.gain.value=1;
-  src.connect(an2);src.connect(hp);hp.connect(lp);lp.connect(inG);
-  inG.connect(d1);d1.connect(dk1);dk1.connect(f1);f1.connect(d1);inG.connect(d2);d2.connect(dk2);dk2.connect(f2);f2.connect(d2);
-  dk1.connect(out);dk2.connect(out);inG.connect(dry);dry.connect(out);out.connect(wet);wet.connect(live.rev);out.connect(master);
-  chimes.connect(master);chimes.connect(live.rev);
-  const trem=ctx.createOscillator(),tg=ctx.createGain();trem.frequency.value=.11;tg.gain.value=.25;trem.connect(tg);tg.connect(out.gain);trem.start();out.gain.value=.75;
-  mic={stream,an:an2,inG,chimes,buf:new Float32Array(1024),lvl:0,floor:.01,last:0,quiet:0};micLevels();
-  roomMsg('Listening. Use headphones so it doesn\'t hear itself.');return true}
- catch(e){roomMsg(e&&e.name==='NotAllowedError'?'Microphone access was blocked. On iPhone: Settings → Apps → Safari → Microphone → Allow, then try again.':"Couldn't start the microphone: "+(e&&e.message||e));return false}}
-function micStop(){if(!mic)return;mic.stream.getTracks().forEach(t=>t.stop());try{mic.inG.disconnect();mic.chimes.disconnect()}catch(e){}mic=null;$('#micMeter').style.width='0'}
+ let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}})}
+ catch(e){roomMsg(e&&e.name==='NotAllowedError'?'Microphone access was blocked. On iPhone: Settings → Apps → Safari → Microphone → Allow, then try again.':"Couldn't start the microphone: "+(e&&e.message||e));return false}
+ const src=ctx.createMediaStreamSource(stream),an2=ctx.createAnalyser(),hp=ctx.createBiquadFilter(),lp=ctx.createBiquadFilter(),inG=ctx.createGain(),out=ctx.createGain(),echoG=ctx.createGain(),
+  d1=ctx.createDelay(3),d2=ctx.createDelay(3),f1=ctx.createGain(),f2=ctx.createGain(),dk1=ctx.createBiquadFilter(),dk2=ctx.createBiquadFilter(),wet=ctx.createGain(),chimes=ctx.createGain();
+ an2.fftSize=2048;hp.type='highpass';hp.frequency.value=90;lp.frequency.value=4000;d1.delayTime.value=.73;d2.delayTime.value=1.19;f1.gain.value=.58;f2.gain.value=.52;dk1.frequency.value=1500;dk2.frequency.value=1100;
+ src.connect(an2);src.connect(hp);hp.connect(lp);lp.connect(inG);
+ inG.connect(echoG);echoG.connect(d1);d1.connect(dk1);dk1.connect(f1);f1.connect(d1);echoG.connect(d2);d2.connect(dk2);dk2.connect(f2);f2.connect(d2);dk1.connect(out);dk2.connect(out);
+ out.connect(wet);wet.connect(live.rev);out.connect(master);chimes.connect(master);chimes.connect(live.rev);
+ const trem=ctx.createOscillator(),tg=ctx.createGain();trem.frequency.value=.11;tg.gain.value=.2;trem.connect(tg);tg.connect(out.gain);trem.start();out.gain.value=.8;
+ mic={stream,an:an2,inG,echoG,out,chimes,node:null,grainG:null,buf:new Float32Array(2048),fbuf:new Float32Array(1024),lvl:0,slow:0,env:0,mx:.02,floor:.01,last:0,quiet:0,hum:0,active:-1e9,breath:.5,breathing:false,lastSwell:0,frozen:0};
+ // granular effects need an AudioWorklet (iOS 14.5+); echoes still work without it
+ try{if(ctx.audioWorklet){workletReady=workletReady||ctx.audioWorklet.addModule('room-worklet.js');await workletReady;
+  const node=new AudioWorkletNode(ctx,'room-grains',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2]}),gg=ctx.createGain();inG.connect(node);node.connect(gg);gg.connect(out);mic.node=node;mic.grainG=gg}}catch(e){workletReady=null}
+ micLevels();roomApply();roomMsg(mic.node?'Listening. Try talking, humming or tapping near the phone.':'Listening with echoes. Other effects need a newer iOS.');return true}
+function micStop(){if(!mic)return;mic.stream.getTracks().forEach(t=>t.stop());try{mic.inG.disconnect();mic.chimes.disconnect();mic.out.disconnect()}catch(e){}
+ const t=ctx.currentTime;LAYERS.forEach(([k])=>setLayer(k,+$('#m-'+k).value));mic=null;$('#micMeter').style.width='0';$('#roomState').textContent='Off'}
 function micLevels(){if(!mic||!ctx)return;mic.inG.gain.setTargetAtTime(+$('#micMix').value*1.6,ctx.currentTime,.2);mic.chimes.gain.setTargetAtTime(.35+.65*+$('#micSens').value,ctx.currentTime,.2)}
-['micMix','micSens'].forEach(k=>{const el=$('#'+k),v=store.get('f-'+k,null);if(v!=null)el.value=v;el.addEventListener('input',()=>{store.set('f-'+k,el.value);micLevels()})});
+['micMix','micSens','micDrive'].forEach(k=>{const el=$('#'+k),v=store.get('f-'+k,null);if(v!=null)el.value=v;el.addEventListener('input',()=>{store.set('f-'+k,el.value);micLevels()})});
+$('#roomAuto').checked=store.get('roomAuto',true);$('#roomAuto').addEventListener('change',()=>{store.set('roomAuto',$('#roomAuto').checked);roomApply()});
+$('#roomModes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;store.set('roomMode',b.dataset.r);if($('#roomAuto').checked){$('#roomAuto').checked=false;store.set('roomAuto',false)}roomApply()});
+renderRoomModes();
 $('#micOn').checked=store.get('micOn',false);
 $('#micOn').addEventListener('change',async()=>{const on=$('#micOn').checked;store.set('micOn',on);
  if(!on){micStop();roomMsg('Room listening is off.');return}
- if(lockMode()){roomMsg('Room listening needs the screen on, so it only runs with the lock switch off. Turn it off above, then tap Begin.')}
+ if(lockMode())roomMsg('Room listening needs the screen on, so it only runs with the lock switch off. Turn it off above, then tap Begin.');
  const ok=await micStart();if(!ok){$('#micOn').checked=false;store.set('micOn',false);return}
- if(!(playing&&sess&&!sess.baked)){micStop();roomMsg('Microphone allowed. It will listen while a session plays with the lock switch off.')}});
+ if(!(playing&&sess&&!sess.baked)){micStop();roomMsg('Microphone allowed. Tap Begin with the lock switch off and the room joins the dream.')}});
+function onsetChime(r){const t=ctx.currentTime,v=.2+.25*Math.min(1,r*8);
+ if(roomMode()==='choir'){const ch=scene.chords[Math.floor(Math.random()*scene.chords.length)];ch.slice(1,4).forEach((n,i)=>noteAt(ctx,t+i*.09,midi(n+24),v*.6,mic.chimes,4))}
+ else{const sc=scene.scale;noteAt(ctx,t,midi(sc[Math.floor(Math.random()*sc.length)]),v,mic.chimes,3.5)}}
+let roomTxtT=0;
 setInterval(()=>{if(!mic)return;mic.an.getFloatTimeDomainData(mic.buf);let r=0;for(let i=0;i<mic.buf.length;i++)r+=mic.buf[i]*mic.buf[i];r=Math.sqrt(r/mic.buf.length);
- mic.lvl=mic.lvl*.8+r*.2;if(r<mic.floor*2)mic.floor=mic.floor*.995+r*.005;$('#micMeter').style.width=Math.min(100,mic.lvl*900)+'%';
- const now=performance.now(),sens=+$('#micSens').value;
- if(sens>0&&r>Math.max(mic.floor*(5-3*sens),.012)&&now-mic.last>260){mic.last=now;const sc=scene.scale;noteAt(ctx,ctx.currentTime,midi(sc[Math.floor(Math.random()*sc.length)]),.2+.25*Math.min(1,r*8),mic.chimes,3.5);ripple()}
+ const now=performance.now(),sens=+$('#micSens').value,m=roomMode();
+ mic.lvl=mic.lvl*.8+r*.2;mic.slow=mic.slow*.97+r*.03;mic.env=mic.env*.85+r*.15;if(r<mic.floor*2)mic.floor=mic.floor*.995+r*.005;mic.mx=Math.max(mic.env,mic.mx*.9985,mic.floor*3);
+ $('#micMeter').style.width=Math.min(100,mic.lvl*900)+'%';
+ const loud=r>Math.max(mic.floor*3,.01);if(loud)mic.active=now;
+ // breath: the envelope between the room's floor and its recent peak
+ const bn=Math.max(0,Math.min(1,(mic.env-mic.floor*1.3)/(mic.mx-mic.floor*1.3+1e-6)));mic.breath=bn;mic.breathing=mic.mx>mic.floor*3;
+ // sudden sounds: chimes, ripples and (in Freeze) a held chord
+ if(r>Math.max(mic.floor*(5-3*sens),.012)&&now-mic.last>260){mic.last=now;if(sens>0)onsetChime(r);ripple();
+  if(m==='freeze'&&mic.node&&now-mic.frozen>2500){mic.frozen=now;mic.node.port.postMessage({freezeNow:true});setTimeout(()=>{if(mic&&mic.node&&roomMode()==='freeze')mic.node.port.postMessage({unfreeze:true})},7000)}}
+ // the room shapes the music: louder rooms swell the horn and pads, a busy moment brings an early swell
+ if(playing&&sess&&!sess.baked&&live){const k=+$('#micDrive').value*Math.min(1,Math.max(0,mic.slow-mic.floor)*30),t=ctx.currentTime;
+  [['horn',.55],['pad',.3],['hum',1.3]].forEach(([n,sc])=>live.layers[n].gain.setTargetAtTime(+$('#m-'+n).value*sc*(1+1.6*k),t,.4));
+  if(k>.45&&now-mic.lastSwell>12000){mic.lastSwell=now;swellAt(live,t,mode==='sleep'?1.6:1,true)}}
+ // quiet room opens Hush; a steady hum opens Choir
  if(r<.006)mic.quiet+=60;else mic.quiet=Math.max(0,mic.quiet-180);
- if(mic.quiet>=120000&&!store.get('hush',false)){store.set('hush',true);checkUnlocks();ripple();setCue('A new dream opened','The quiet room opened Hush')}},60);
+ if(mic.quiet>=120000&&!store.get('hush',false)){store.set('hush',true);checkUnlocks();ripple();toast('A new dream opened: Hush, from your quiet room')}
+ mic.an.getFloatFrequencyData(mic.fbuf);let pk=-200,pi=0;for(let i=4;i<48;i++)if(mic.fbuf[i]>pk){pk=mic.fbuf[i];pi=i}
+ const md=[...mic.fbuf.slice(4,240)].sort((a,b)=>a-b)[118];const tonal=pk-md>28&&r>Math.max(mic.floor*4,.008);
+ mic.hum=tonal?mic.hum+60:Math.max(0,mic.hum-150);
+ if(mic.hum>=4000&&!store.get('choir',false)){store.set('choir',true);checkUnlocks();ripple();toast('A new dream opened: Choir, from your humming')}
+ if(now-roomTxtT>500){roomTxtT=now;$('#roomState').textContent=ROOM[m][0]+' · '+(tonal?'humming':loud?'hearing you':mic.quiet>5000?'quiet room':'listening')}},60);
 
 function slotVis(){const b=$('#s1box');if(b&&slots.length)b.hidden=!(slots[0].file||slots[1].file)}
 slots=[makeSlot(0),makeSlot(1)];slotVis();
