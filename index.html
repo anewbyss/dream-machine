@@ -400,7 +400,7 @@ const mmss=t=>{t=Math.floor(t);const hh=Math.floor(t/3600),m=Math.floor(t%3600/6
 const dur=d=>{if(d<60)return Math.round(d)+' sec';d=Math.round(d/60);return d>=60?Math.floor(d/60)+' h '+(d%60)+' min':d+' min'};
 function makeSlot(i){const id='s'+i,box=document.createElement('div');box.className='slot';box.id=id+'box';
  const blank=i?'Add another sound':'Choose a track';
- box.innerHTML=`<label class="file"><input type="file" accept="audio/*,audio/mpeg,.mp3,.m4a,.aac,.wav" id="${id}f"><span id="${id}n">${blank}</span></label>
+ box.innerHTML=`<label class="file"><input type="file" id="${id}f"><span id="${id}n">${blank}</span></label>
  <div id="${id}c" hidden><div class="mix"><label for="${id}m">Play as</label><select id="${id}m"><option value="through">Straight through</option><option value="blend">Loop in the mix</option></select>
  <label for="${id}v">Level</label><input type="range" id="${id}v" min="0" max="1" step="0.01" value="0.6">
  <label for="${id}r">Slow down</label><input type="range" id="${id}r" min="0" max="0.5" step="0.01" value="0.15">
@@ -453,7 +453,7 @@ function makeSlot(i){const id='s'+i,box=document.createElement('div');box.classN
   }catch(e){info('Something went wrong loading this file: '+String(e&&e.message||e).slice(0,80))}},
   async clear(){this.pause();this.secs=null;$('#'+id+'s').hidden=true;if(this.url)URL.revokeObjectURL(this.url);this.file=null;this.url=null;a.removeAttribute('src');bg.removeAttribute('src');
    $('#'+id+'n').textContent=blank;$('#'+id+'x').hidden=true;$('#'+id+'c').hidden=true;slotVis();info('');store.set('pos-'+id,0);try{await idb.del(id)}catch(e){}label()}};
- $('#'+id+'f').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f){info('No file was picked.');return}if(!f.size){info('That file is empty. It may not have finished downloading.');return}$('#'+id+'c').hidden=false;s.set(f,f.name,true)});
+ $('#'+id+'f').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f){info('No file was picked.');return}if(!f.size){info('That file is empty. It may not have finished downloading.');return}if(/\.download$/i.test(f.name)){info('That file is still downloading (its name ends in .download). Let it finish in Files, then load the .mp3.');return}if(f.type&&!/^audio\/|^video\/mp4/.test(f.type)&&!/\.(mp3|m4a|aac|wav|aif|aiff|caf|flac|ogg|opus)$/i.test(f.name)){info("That doesn't look like an audio file. Pick an MP3 or M4A.");return}$('#'+id+'c').hidden=false;s.set(f,f.name,true)});
  $('#'+id+'x').addEventListener('click',()=>s.clear());
  $('#'+id+'list').addEventListener('click',e=>{const b=e.target.closest('.sec');if(b)s.seek(s.secs[+b.dataset.i].t)});
  {const au=$('#'+id+'auto');au.checked=store.get('f-'+id+'auto',true);au.addEventListener('change',()=>store.set('f-'+id+'auto',au.checked))}
