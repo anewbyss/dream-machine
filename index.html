@@ -17,24 +17,20 @@
 @font-face{font-family:'Cormorant Garamond';src:url(fonts/cormorant.woff) format('woff');font-weight:300 700;font-display:swap}
 @font-face{font-family:Inter;src:url(fonts/inter.woff) format('woff');font-weight:100 900;font-display:swap}
 /* VOICE: hushed, nocturnal, unhurried
-   IDEA: a bedside dream console — one glowing orb you breathe with
-   PICTURE: a rippling orb that swells with the breath and the sound
+   IDEA: a bedside dream console — a glowing core inside nested, turning dream levels
+   PICTURE: canvas: core that breathes, tilted rings of light, motes drifting inward, stars
    COLOUR/TYPE: ink-black night, moon-pale text, warm coral ember; Cormorant + Inter
-   LAYOUT: orb first, play, lock switch, mode panel, dreams scroller, mixer */
+   LAYOUT: centrepiece, play, lock switch, mode panel, dreams, mixer, your music, help */
 :root{color-scheme:dark;--bg:#07080d;--panel:#11131b;--line:#232634;--ink:#ece6d6;--mute:#a19caf;--ac:#ff9a76;--ac2:#7fa8ff}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:radial-gradient(120% 70% at 50% 0%,#141a2b 0%,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 main{max-width:640px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(64px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
 h1{font:600 34px/1.05 "Cormorant Garamond",Georgia,serif;margin:6px 0 0;letter-spacing:.01em}
 .sub{color:var(--mute);font-size:14px;margin:4px 0 0}
-.stage{position:relative;height:min(46vh,380px);display:grid;place-items:center;margin:8px 0}
-.orb{width:min(62vw,250px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff3e6 0%,#ffb895 18%,#e2705a 42%,#5a2c48 72%,#1a1428 100%);box-shadow:0 0 60px 10px rgba(255,140,110,.25),inset -18px -24px 50px rgba(10,6,30,.7);transition:filter .6s}
-.ring{position:absolute;width:min(62vw,250px);aspect-ratio:1;border-radius:50%;border:1px solid rgba(255,200,170,.35);animation:rip 9s linear infinite;opacity:0}
-.ring:nth-child(2){animation-delay:3s}.ring:nth-child(3){animation-delay:6s}
-@keyframes rip{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.9);opacity:0}}
-.paused .ring{animation-play-state:paused;opacity:.15}.paused .orb{filter:saturate(.5) brightness(.7)}
-.cue{position:absolute;bottom:0;left:0;right:0;text-align:center}
-.cue b{display:block;font:500 26px/1.1 "Cormorant Garamond",serif}
+.stage{position:relative;height:min(52vh,420px);margin:4px -18px 6px}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cue{position:absolute;bottom:4px;left:0;right:0;text-align:center;pointer-events:none}
+.cue b{display:block;font:500 28px/1.1 "Cormorant Garamond",serif;text-shadow:0 2px 18px #000}
 .cue span{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 button,select{font:inherit;color:inherit}
@@ -53,6 +49,11 @@ button:focus-visible,select:focus-visible,input:focus-visible,label.file:focus-w
 .tabs button[aria-selected=true]{background:#232737;color:var(--ink)}
 .panel{background:var(--panel);border-radius:16px;padding:18px;margin-top:10px}
 .panel p{margin:0 0 12px;color:var(--mute);font-size:15px}
+.hint{color:var(--mute);font-size:13px;line-height:1.45;margin:0}
+.sep{height:1px;background:var(--line);margin:6px 0 10px}
+.ghost.small{min-height:44px;padding:0 16px;font-size:15px}
+.slot+.slot{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
+.help{margin-top:28px;border-top:1px solid var(--line)}.help summary{color:var(--ink);justify-content:space-between;list-style:none}.help summary::-webkit-details-marker{display:none}.help summary::after{content:'+';font-size:22px;color:var(--mute)}.help[open] summary::after{content:'\2212'}.help p{color:var(--mute);font-size:14px;margin:0 0 10px}.help b{color:var(--ink);font-weight:500}
 .panel .big{color:var(--ink);font:500 22px/1.25 "Cormorant Garamond",serif}
 .f{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:8px 12px;align-items:center;margin:10px 0}
 .f label{font-size:15px;color:var(--mute)}
@@ -61,6 +62,8 @@ input[type=range]{width:100%;height:44px;accent-color:var(--ac);margin:0}
 h2{font:600 24px/1.1 "Cormorant Garamond",serif;margin:30px 0 4px}
 .scroll{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 0 6px}
 .scene{flex:none;scroll-snap-align:start;width:150px;min-height:120px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(160deg,var(--c1),var(--c2));padding:14px;text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end}
+.scene .dot{width:12px;height:12px;border-radius:50%;background:var(--g);box-shadow:0 0 14px 3px var(--g);margin-bottom:auto}
+.scene:disabled .dot{box-shadow:none}
 .scene b{font:600 20px/1.1 "Cormorant Garamond",serif}.scene small{font-size:13px;color:rgba(236,230,214,.75);margin-top:4px}
 .scene[aria-pressed=true]{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
 .scene:disabled{cursor:default;filter:grayscale(1) brightness(.55)}
@@ -71,27 +74,26 @@ label.file{display:flex;align-items:center;justify-content:center;min-height:48p
 label.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px;color:var(--ink);cursor:pointer}label.chk input{width:22px;height:22px;accent-color:var(--ac);margin:0}
 .secs{display:grid;gap:6px;margin:4px 0 14px;max-height:360px;overflow-y:auto}
 .sec{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:10px;align-items:start;text-align:left;background:#181b26;border:1px solid transparent;border-radius:12px;padding:10px 12px;min-height:44px;cursor:pointer}
+.sec{border-left:3px solid var(--mc)}
 .sec .tm{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px;padding-top:2px;white-space:nowrap}
 .sec b{display:block;font-weight:500;font-size:15px}.sec small{display:block;color:var(--mute);font-size:13px;line-height:1.4}
 .sec.on{border-color:var(--ac);background:#22202a}
 label.file input{position:absolute;opacity:0;width:1px;height:1px}
-.note{color:var(--mute);font-size:13px;margin-top:26px}
-.note b{color:var(--ink);font-weight:500}
 #veil{position:fixed;inset:0;background:#000;display:none;z-index:9;color:#2a2a30;font-size:13px;place-items:end center;padding-bottom:40px}
 #veil.on{display:grid}
 #flash{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle,rgba(255,154,118,.18),transparent 60%);opacity:0;transition:opacity 2s;z-index:10}
-@media (prefers-reduced-motion:reduce){.ring{animation:none;opacity:.2}}
+
 </style></head><body>
 <main>
 <h1>Dream Machine</h1>
-<p class="sub">Sleep, meditation and lucid dreaming, with all sound made live in your browser</p>
+<p class="sub">Sleep, meditation and lucid dreaming</p>
 
-<div class="stage paused" id="stage"><div class="ring"></div><div class="ring"></div><div class="ring"></div><div class="orb" id="orb"></div>
+<div class="stage paused" id="stage"><canvas id="cv" aria-hidden="true"></canvas>
 <div class="cue"><b id="cueTxt">Ready when you are</b><span id="cueSub">Headphones recommended</span></div></div>
 
 <div class="row"><button class="play" id="play">Begin</button><button class="ghost" id="dark">Dark screen</button></div>
 <div class="bar" id="bar" hidden><i></i></div>
-<label class="sw"><input type="checkbox" id="lock"><span><b>Keep playing when the screen locks</b><small>Builds your whole session as one audio track first (about 20 seconds to 2 minutes), then you can lock your phone. Works offline.</small></span></label>
+<label class="sw"><input type="checkbox" id="lock"><span><b>Keep playing when the screen locks</b><small>Builds the session as one track first, so it keeps going after you lock your phone</small></span></label>
 
 <div class="tabs" role="tablist">
 <button role="tab" data-m="meditate" aria-selected="true">Meditate</button>
@@ -99,9 +101,10 @@ label.file input{position:absolute;opacity:0;width:1px;height:1px}
 <button role="tab" data-m="lucid" aria-selected="false">Lucid</button></div>
 
 <section class="panel" data-p="meditate">
-<p>Follow the orb. It swells as you breathe in and shrinks as you breathe out. A bell marks the start and the end.</p>
-<div class="f"><label for="medDur">Length</label><select id="medDur"><option value="5">5 min</option><option value="10" selected>10 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="0">Open-ended (1 hour when locked)</option></select>
-<label for="breath">Breathing</label><select id="breath"><option value="calm">Slow and even (5.5 in, 5.5 out)</option><option value="box">Box (4 in, 4 hold, 4 out, 4 hold)</option><option value="478">4-7-8 (in 4, hold 7, out 8)</option><option value="none">No guide</option></select></div>
+<p>Breathe with the light. It grows as you breathe in and settles as you breathe out. A bell marks the start and the end.</p>
+<div class="f"><label for="medDur">Length</label><select id="medDur"><option value="5">5 min</option><option value="10" selected>10 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="0">Open-ended</option></select>
+<label for="breath">Breathing</label><select id="breath"><option value="calm">Slow and even</option><option value="box">Box breathing</option><option value="478">4-7-8</option><option value="none">No guide</option></select></div>
+<p class="hint" id="breathInfo"></p>
 </section>
 <section class="panel" data-p="sleep" hidden>
 <p>The sound slows and fades away over your timer, so it's gone once you're asleep.</p>
@@ -124,16 +127,23 @@ label.file input{position:absolute;opacity:0;width:1px;height:1px}
 
 <h2>Mixer</h2>
 <div class="panel">
+<div class="mix"><label for="mvol">Volume</label><input type="range" id="mvol" min="0" max="1" step="0.01"></div>
+<div class="sep"></div>
 <div class="mix" id="mix"></div>
-<details><summary>Your own recordings and music</summary>
-<p style="color:var(--mute);font-size:15px;margin:0">Load MP3s, WAVs or iTunes purchases from your phone. Files are saved only on this phone, never uploaded, so they work offline. Long tracks play straight through and pick up where you left off. Short ones can loop in the mix. With the lock switch on, a straight-through track plays beside the session at its own volume, slowed but without haze.</p>
-<div id="slots"></div></details>
-<p style="margin:12px 0 0;font-size:13px">With the lock switch on, mixer changes take effect the next time you tap Prepare.</p>
+<div class="row" style="justify-content:space-between;margin-top:8px"><p class="hint" style="margin:0;flex:1 1 200px">With the lock switch on, changes apply the next time you tap Prepare.</p><button class="ghost small" id="resetMix">Reset to this dream</button></div>
 </div>
 
-<p class="note"><b>Install it:</b> in Safari, tap Share, then Add to Home Screen. After the first visit it works with no internet.</p>
-<p class="note"><b>For sleep with the screen locked:</b> turn on the lock switch, tap Prepare and then Start, and lock your phone. Your phone's volume buttons set the volume. Try a 5-minute meditation first to check it keeps playing on your phone.</p>
-<p class="note">Every sound here is made from filtered noise, oscillators and reverb. There are no recordings and no AI. Binaural beats only work with headphones. Double-tap the dark screen to return.</p>
+<h2>Your music</h2>
+<p class="sub">Load MP3s or iTunes purchases from your phone. They're saved only on this phone, never uploaded, and work offline.</p>
+<div class="panel" id="slots"></div>
+
+<details class="help"><summary>How to use it</summary>
+<p><b>Install:</b> in Safari, tap Share, then Add to Home Screen. After the first visit it works with no internet.</p>
+<p><b>Sleep with the screen locked:</b> turn on the lock switch, tap Prepare and then Start, and lock your phone. Use your phone's volume buttons. Try a 5-minute meditation first to check it keeps playing.</p>
+<p><b>Your music:</b> long tracks play straight through and pick up where you left off; short ones loop into the mix. With the lock switch on, a long track plays beside the session, slowed but without haze.</p>
+<p><b>Sounds:</b> everything in the mixer is made from filtered noise, oscillators and reverb, with no recordings and no AI. Binaural beats need headphones.</p>
+<p><b>Dark screen:</b> double-tap to return.</p>
+</details>
 </main>
 <div id="veil">double-tap to return</div><div id="flash"></div>
 
@@ -156,6 +166,7 @@ const SCENES=[
  {id:'deep',name:'The deep',hint:'Opens after 3 sessions',c:['#103a3e','#04090c'],ok:()=>store.get('done',0)>=3,beat:2,
   mix:{ocean:.55,hum:.45,horn:.5,pad:.2,chime:.08,binaural:.3},chords:[[26,33,38,41],[24,31,36,39],[29,36,41,44]],scale:[50,53,55,57,60]}
 ];
+const GLOW={drift:'#ff9a76',rain:'#7fc4ff',limbo:'#c79bff',dawn:'#ffc27a',deep:'#5fe0c8'};SCENES.forEach(s=>s.glow=GLOW[s.id]);
 const LAYERS=[['rain','Rain',.9],['ocean','Ocean',1],['wind','Wind',.8],['hum','Low hum',1.3],['horn','Deep horn',.55],['pad','Pad',.3],['chime','Chimes',.5],['binaural','Binaural',.12]];
 const BREATH={calm:[['Breathe in',5.5,1],['Breathe out',5.5,0]],box:[['Breathe in',4,1],['Hold',4,1],['Breathe out',4,0],['Hold',4,0]],'478':[['Breathe in',4,1],['Hold',7,1],['Breathe out',8,0]]};
 
@@ -218,7 +229,7 @@ function setLayer(k,v){if(!live)return;const sc=LAYERS.find(l=>l[0]===k)[2];live
 function liveSwell(){if(!live||!playing)return;const slow=mode==='sleep'?1.6:1;swellAt(live,ctx.currentTime,slow,true);swellT=setTimeout(liveSwell,(14+Math.random()*8)*1000*slow)}
 function chimeLoop(){if(playing&&live&&sess&&!sess.baked){const sc=scene.scale;noteAt(ctx,ctx.currentTime,midi(sc[Math.floor(Math.random()*sc.length)]),.25,live.layers.chime,4)}
  chimeT=setTimeout(chimeLoop,(mode==='sleep'?5:2.5)*1000+Math.random()*5000)}
-function flash(){const fl=$('#flash');fl.style.opacity=1;setTimeout(()=>fl.style.opacity=0,2500);setCue('Are you dreaming?','Look at your hands')}
+function flash(){ripple();const fl=$('#flash');fl.style.opacity=1;setTimeout(()=>fl.style.opacity=0,2500);setCue('Are you dreaming?','Look at your hands')}
 function liveCue(){if(!live)return;cueInto(ctx,ctx.currentTime,+$('#lVol').value,master,live.rev);flash()}
 
 /* ---------- lock-screen mode: render the session to one MP3 ---------- */
@@ -279,7 +290,7 @@ async function startBaked(){player.currentTime=0;const p0=player.play(),extra=sl
 player.addEventListener('ended',()=>{if(playing)stop(true)});
 
 /* ---------- session control ---------- */
-function onStarted(){$('#stage').classList.remove('paused');label();$('#cueSub').textContent=scene.name;
+function onStarted(){ripple();$('#stage').classList.remove('paused');label();$('#cueSub').textContent=scene.name;
  try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>wakeLock=w,()=>{})}catch(e){}}
 async function startLive(){initLive();try{await ctx.resume()}catch(e){}
  playing=true;LAYERS.forEach(([k])=>setLayer(k,+$('#m-'+k).value));live.binR.frequency.value=200+scene.beat;
@@ -315,26 +326,54 @@ setInterval(()=>{if(!playing||!sess)return;slots.forEach(s=>s.tick());
   else if(el-(sess.next-E)>8)setCue('Dreaming…','Next cue in '+fmt(sess.next-el))}
 },1000);
 
-/* ---------- orb ---------- */
-const orb=$('#orb'),buf=new Uint8Array(512);let lvl=0;
-function frame(t){let s=.86+.04*Math.sin(t/2600);
- if(an&&playing&&sess&&!sess.baked){an.getByteTimeDomainData(buf);let r=0;for(let i=0;i<buf.length;i++){const x=(buf[i]-128)/128;r+=x*x}lvl=lvl*.9+Math.sqrt(r/buf.length)*.1;s+=Math.min(.12,lvl*.8)}
- if(playing&&mode==='meditate'&&$('#breath').value!=='none'&&sess){const pat=BREATH[$('#breath').value],tot=pat.reduce((a,p)=>a+p[1],0);
-  let x=((Date.now()-sess.t0)/1000)%tot,i=0;while(i<pat.length-1&&x>pat[i][1]){x-=pat[i][1];i++}
-  const prev=pat[(i+pat.length-1)%pat.length][2],k=Math.min(1,x/pat[i][1]),e=.5-.5*Math.cos(Math.PI*k),b=prev+(pat[i][2]-prev)*e;
-  s=.7+.42*b;const el=(Date.now()-sess.t0)/1000;setCue(pat[i][0],sess.dur?fmt(sess.dur-el)+' left':fmt(el))}
- orb.style.transform='scale('+s.toFixed(3)+')';requestAnimationFrame(frame)}
+/* ---------- the dream well: centrepiece ---------- */
+const cv=$('#cv'),g2=cv.getContext('2d'),buf=new Uint8Array(512),RM=matchMedia('(prefers-reduced-motion: reduce)');
+let lvl=0,W=0,H=0,last=0,ripples=[];
+function fit(){const d=Math.min(2,window.devicePixelRatio||1),r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=Math.round(W*d);cv.height=Math.round(H*d);g2.setTransform(d,0,0,d,0,0)}
+const cvRO=new ResizeObserver(fit);cvRO.observe(cv);
+const rgba=(c,a)=>{const n=parseInt(c.slice(1),16);return 'rgba('+(n>>16)+','+(n>>8&255)+','+(n&255)+','+Math.max(0,Math.min(1,a)).toFixed(3)+')'};
+const motes=Array.from({length:110},()=>({a:Math.random()*6.283,r:Math.random(),s:.025+Math.random()*.05,z:.5+Math.random()*1.5,w:.15+Math.random()*.35}));
+const stars=Array.from({length:80},()=>({x:Math.random(),y:Math.random(),z:Math.random(),p:Math.random()*6.283}));
+function ripple(){ripples.push(performance.now())}
+function breath(t){
+ if(playing&&mode==='meditate'&&$('#breath').value!=='none'&&sess){const pat=BREATH[$('#breath').value],tot=pat.reduce((a,p)=>a+p[1],0),el=(Date.now()-sess.t0)/1000;
+  let x=el%tot,i=0;while(i<pat.length-1&&x>pat[i][1]){x-=pat[i][1];i++}
+  const prev=pat[(i+pat.length-1)%pat.length][2],k=Math.min(1,x/pat[i][1]),e=.5-.5*Math.cos(Math.PI*k);
+  setCue(pat[i][0],sess.dur?fmt(sess.dur-el)+' left':fmt(el));return prev+(pat[i][2]-prev)*e}
+ return .5+.22*Math.sin(t/(playing?3600:5200))}
+function frame(t){requestAnimationFrame(frame);
+ if(document.hidden||$('#veil').classList.contains('on')||!W)return;
+ const slow=RM.matches?.25:1,dt=Math.min(.05,(t-last)/1000||0)*slow;last=t;const T=t*slow;
+ if(an&&playing&&sess&&!sess.baked){an.getByteTimeDomainData(buf);let r=0;for(let i=0;i<buf.length;i++){const x=(buf[i]-128)/128;r+=x*x}lvl=lvl*.9+Math.sqrt(r/buf.length)*.1}else lvl*=.95;
+ const on=playing,sc=scene,glow=sc.glow,b=breath(t),cx=W/2,cy=H*.45,R=Math.min(W*.47,H*.42),coreR=R*(.2+.1*b+Math.min(.05,lvl*.4)),tilt=.3+.05*Math.sin(T/9000),dim=on?1:.62;
+ g2.clearRect(0,0,W,H);
+ for(const s of stars){const tw=.35+.65*(.5+.5*Math.sin(T/1600*(.4+s.z)+s.p));g2.fillStyle=rgba('#ece6d6',(.05+.22*s.z*tw)*dim);const z=.6+s.z*.9;g2.fillRect(s.x*W,s.y*H,z,z)}
+ let gr=g2.createRadialGradient(cx,cy,coreR*.6,cx,cy,R*1.2);gr.addColorStop(0,rgba(glow,.3*dim+.08*b));gr.addColorStop(.5,rgba(glow,.06*dim));gr.addColorStop(1,rgba(glow,0));g2.fillStyle=gr;g2.fillRect(0,0,W,H);
+ const rings=(front)=>{for(let i=0;i<5;i++){const rr=coreR*1.45+(R-coreR*1.45)*(i/4),n=26+i*14,sp=(i%2?-1:1)*(.06+.035*(4-i))*(on?1:.35),ph=T/1000*sp;
+  for(let j=0;j<n;j++){const a=j/n*6.283+ph,sn=Math.sin(a);if((sn>0)!==front)continue;const sh=.5+.5*Math.sin(a*3+T/1300+i*1.7);
+   g2.fillStyle=rgba(i%2?'#ece6d6':glow,(front?.6:.2)*(.3+.7*sh)*(1-i*.12)*dim);g2.beginPath();g2.arc(cx+Math.cos(a)*rr,cy+sn*rr*tilt,(front?1.7:1.1)*(1.15-i*.1),0,6.283);g2.fill()}}};
+ rings(false);
+ for(const m of motes){m.r-=m.s*dt*(on?1:.4);m.a+=m.w*dt*(on?1:.4);if(m.r<0){m.r=1;m.a=Math.random()*6.283}
+  const rad=coreR+m.r*(R*1.1-coreR),al=Math.min(1,m.r*4)*Math.min(1,(1-m.r)*3)*.55*dim;g2.fillStyle=rgba(m.r<.3?'#fff3e6':glow,al);g2.beginPath();g2.arc(cx+Math.cos(m.a)*rad,cy+Math.sin(m.a)*rad*(tilt+.25),m.z,0,6.283);g2.fill()}
+ gr=g2.createRadialGradient(cx,cy,coreR*.8,cx,cy,coreR*2.4);gr.addColorStop(0,rgba(glow,.45*dim));gr.addColorStop(1,rgba(glow,0));g2.fillStyle=gr;g2.beginPath();g2.arc(cx,cy,coreR*2.4,0,6.283);g2.fill();
+ gr=g2.createRadialGradient(cx-coreR*.35,cy-coreR*.4,coreR*.05,cx,cy,coreR);gr.addColorStop(0,'#fff6ec');gr.addColorStop(.28,glow);gr.addColorStop(.78,sc.c[0]);gr.addColorStop(1,sc.c[1]);
+ g2.fillStyle=gr;g2.beginPath();g2.arc(cx,cy,coreR,0,6.283);g2.fill();
+ g2.strokeStyle=rgba('#fff3e6',.18*dim);g2.lineWidth=1;g2.beginPath();g2.arc(cx,cy,coreR,0,6.283);g2.stroke();
+ rings(true);
+ ripples=ripples.filter(s=>t-s<3200);for(const s of ripples){const k=(t-s)/3200,rr=coreR+k*R*1.25;g2.strokeStyle=rgba(glow,(1-k)*.7);g2.lineWidth=1.5;g2.beginPath();g2.ellipse(cx,cy,rr,rr*(tilt+.25),0,0,6.283);g2.stroke()}}
 requestAnimationFrame(frame);
 
 /* ---------- dreams ---------- */
 function checkUnlocks(){const h=new Date().getHours();SCENES.forEach(s=>{if(s.ok(h))unlocked.add(s.id)});store.set('unlocked',[...unlocked]);renderScenes()}
-function renderScenes(){$('#scenes').innerHTML=SCENES.map(s=>{const open=unlocked.has(s.id);return `<button class="scene" style="--c1:${s.c[0]};--c2:${s.c[1]}" data-s="${s.id}" aria-pressed="${s===scene}" ${open?'':'disabled'}><b>${s.name}</b><small>${open?(s===scene?'Selected':'Tap to enter'):s.hint}</small></button>`}).join('')}
-function applyScene(s){scene=s;store.set('scene',s.id);LAYERS.forEach(([k])=>{const v=s.mix[k]||0;$('#m-'+k).value=v;setLayer(k,v)});saveMix();
+function renderScenes(){$('#scenes').innerHTML=SCENES.map(s=>{const open=unlocked.has(s.id);return `<button class="scene" style="--c1:${s.c[0]};--c2:${s.c[1]}" data-s="${s.id}" aria-pressed="${s===scene}" ${open?'':'disabled'}><i class="dot" style="--g:${s.glow}"></i><b>${s.name}</b><small>${open?(s===scene?'Selected':'Tap to enter'):s.hint}</small></button>`}).join('')}
+function applyScene(s){scene=s;ripple();store.set('scene',s.id);LAYERS.forEach(([k])=>{const v=s.mix[k]||0;$('#m-'+k).value=v;setLayer(k,v)});saveMix();
  if(live&&ctx)live.binR.frequency.setTargetAtTime(200+s.beat,ctx.currentTime,2);if(playing)$('#cueSub').textContent=s.name;renderScenes();label()}
 
 /* ---------- mixer ---------- */
-$('#mix').innerHTML=LAYERS.map(([k,n])=>`<label for="m-${k}">${n}</label><input type="range" id="m-${k}" min="0" max="1" step="0.01">`).join('')+
- `<label for="mvol">Volume</label><input type="range" id="mvol" min="0" max="1" step="0.01" value="${vol}">`;
+$('#mix').innerHTML=LAYERS.map(([k,n])=>`<label for="m-${k}">${n}</label><input type="range" id="m-${k}" min="0" max="1" step="0.01">`).join('');
+$('#mvol').value=vol;$('#resetMix').addEventListener('click',()=>applyScene(scene));
+const BI={calm:'In for 5.5 seconds, out for 5.5. Calms the body.',box:'In 4, hold 4, out 4, hold 4. Steadies the mind.','478':'In 4, hold 7, out 8. Good for winding down.',none:'Just the sound and a timer.'};
+const bInfo=()=>{$('#breathInfo').textContent=BI[$('#breath').value]};$('#breath').addEventListener('change',bInfo);
 function saveMix(){const m={};LAYERS.forEach(([j])=>m[j]=+$('#m-'+j).value);store.set('mix',m)}
 const lastScene=store.get('scene','drift');scene=SCENES.find(s=>s.id===lastScene&&unlocked.has(s.id))||SCENES[0];
 const mixVals=store.get('mix',null);
@@ -347,6 +386,7 @@ const idb=(()=>{let dbp=null;
  const tx=(m,fn)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('files',m),q=fn(t.objectStore('files'));t.oncomplete=()=>res(q&&q.result);t.onerror=t.onabort=()=>rej(t.error)}));
  return{get:k=>tx('readonly',s=>s.get(k)),put:(k,v)=>tx('readwrite',s=>s.put(v,k)),del:k=>tx('readwrite',s=>s.delete(k))}})();
 /* Section maps for long tracks, matched by file size or length. Only times and mood words: no audio, titles or artists. */
+const MOODC={still:'#8fa3c8',weightless:'#cfe3ff',deep:'#4fb7a8',drifting:'#9d8cff','letting-go':'#d79bb8',rising:'#ffb36b',soaring:'#ff7a5c',restless:'#e8d36a'};
 const MOODS={still:['Still','Sparse and quiet, almost nothing moving',['sleep','meditate','lucid']],
  weightless:['Weightless','Quiet, high and airy, like floating',['sleep','meditate','lucid']],
  deep:['Deep current','Low, dark and steady, a slow undertow',['sleep','meditate','lucid']],
@@ -355,17 +395,18 @@ const MOODS={still:['Still','Sparse and quiet, almost nothing moving',['sleep','
  rising:['Rising','Builds from quiet to a huge swell',[]],
  soaring:['Soaring','Loud, bright and wide open',[]],
  restless:['Restless','Busy and driving, lots of motion',[]]};
-const MAPS=[{size:203140839,len:8464,secs:[[0,'still'],[175,'rising'],[605,'deep'],[1210,'drifting'],[1469,'drifting'],[1780,'still'],[1962,'rising'],[2115,'deep'],[3013,'letting-go'],[3269,'weightless'],[3377,'restless'],[3593,'deep'],[3960,'drifting'],[4710,'deep'],[5314,'rising'],[5629,'soaring'],[5935,'soaring'],[6460,'letting-go'],[7053,'soaring'],[7526,'weightless'],[7790,'soaring'],[8126,'restless']]}];
+const MAPS=[{size:203140839,len:8464,secs:[[0,'still'],[175,'rising'],[605,'deep'],[1210,'drifting'],[1780,'still'],[1962,'rising'],[2115,'deep'],[3013,'letting-go'],[3269,'weightless'],[3377,'restless'],[3593,'deep'],[3960,'drifting'],[4710,'deep'],[5314,'rising'],[5629,'soaring'],[6460,'letting-go'],[7053,'soaring'],[7526,'weightless'],[7790,'soaring'],[8126,'restless']]}];
 const mmss=t=>{t=Math.floor(t);const hh=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return (hh?hh+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
 const dur=d=>{if(d<60)return Math.round(d)+' sec';d=Math.round(d/60);return d>=60?Math.floor(d/60)+' h '+(d%60)+' min':d+' min'};
-function makeSlot(i){const id='s'+i,box=document.createElement('div');
- box.innerHTML=`<label class="file"><input type="file" accept="audio/*" id="${id}f"><span id="${id}n">Load sound ${i+1}</span></label>
- <div class="mix"><label for="${id}m">Play as</label><select id="${id}m"><option value="through">Straight through</option><option value="blend">Loop in the mix</option></select>
+function makeSlot(i){const id='s'+i,box=document.createElement('div');box.className='slot';box.id=id+'box';
+ const blank=i?'Add another sound':'Choose a track';
+ box.innerHTML=`<label class="file"><input type="file" accept="audio/*" id="${id}f"><span id="${id}n">${blank}</span></label>
+ <div id="${id}c" hidden><div class="mix"><label for="${id}m">Play as</label><select id="${id}m"><option value="through">Straight through</option><option value="blend">Loop in the mix</option></select>
  <label for="${id}v">Level</label><input type="range" id="${id}v" min="0" max="1" step="0.01" value="0.6">
  <label for="${id}r">Slow down</label><input type="range" id="${id}r" min="0" max="0.5" step="0.01" value="0.15">
  <label for="${id}h">Haze</label><input type="range" id="${id}h" min="0" max="1" step="0.01" value="0.5"></div>
  <div class="row" style="margin:4px 0 14px"><small id="${id}i" style="flex:1;color:var(--mute);font-size:13px"></small><button class="ghost" id="${id}x" style="min-height:44px" hidden>Remove</button></div>
- <div id="${id}s" hidden><label class="chk"><input type="checkbox" id="${id}auto"> Start each session at a section that suits the mode</label><div class="secs" id="${id}list"></div></div>`;
+ <div id="${id}s" hidden><p class="hint" style="margin:6px 0 0">Sections and moods</p><label class="chk"><input type="checkbox" id="${id}auto"> Start each session at a section that suits the mode</label><div class="secs" id="${id}list"></div></div></div>`;
  $('#slots').appendChild(box);
  const mk=()=>{const x=new Audio();x.preservesPitch=false;x.webkitPreservesPitch=false;x.mozPreservesPitch=false;x.preload='auto';return x};
  const a=mk(),bg=mk();a.loop=true;bg.loop=true;
@@ -375,7 +416,7 @@ function makeSlot(i){const id='s'+i,box=document.createElement('div');
    $('#'+id+'s').hidden=!this.secs;this.renderSecs()},
   secAt(t){return this.secs?this.secs.find(x=>t>=x.t&&t<x.end)||this.secs[0]:null},
   renderSecs(){if(!this.secs)return;const cur=this.secAt(this.livePos());
-   $('#'+id+'list').innerHTML=this.secs.map((x,i)=>{const M=MOODS[x.k],fit=M[2].includes(mode);return `<button class="sec${x===cur?' on':''}" data-i="${i}"><span class="tm">${mmss(x.t)}</span><span><b>${M[0]}</b><small>${M[1]} · ${Math.round((x.end-x.t)/60)} min${fit?' · suits '+mode:''}</small></span></button>`}).join('')},
+   $('#'+id+'list').innerHTML=this.secs.map((x,i)=>{const M=MOODS[x.k],fit=M[2].includes(mode);return `<button class="sec${x===cur?' on':''}" data-i="${i}" style="--mc:${MOODC[x.k]}"><span class="tm">${mmss(x.t)}</span><span><b>${M[0]}</b><small>${M[1]} · ${Math.round((x.end-x.t)/60)} min${fit?' · suits '+mode:''}</small></span></button>`}).join('')},
   livePos(){return !bg.paused?bg.currentTime:!a.paused?a.currentTime:this.pos()},
   // pick where to start: stay if the current section suits the mode, else the next one that does
   startPos(){const p=this.pos();if(!this.secs||!$('#'+id+'auto').checked)return p;const ok=x=>MOODS[x.k][2].includes(mode),c=this.secAt(p);if(c&&ok(c))return p;
@@ -396,14 +437,14 @@ function makeSlot(i){const id='s'+i,box=document.createElement('div');
   tick(){if(!a.paused)this.savePos(a);if(!bg.paused)this.savePos(bg);if(this.secs){const c=this.secAt(this.livePos());if(c!==this._c){this._c=c;this.renderSecs();this.showInfo()}}},
   showInfo(){const d=a.duration,c=this.secAt(this.livePos()),now=!a.paused||!bg.paused;info((isFinite(d)?dur(d)+' · ':'')+(this.saved||'')+(c?(now?' · now: ':' · next: ')+MOODS[c.k][0]+' at '+mmss(this.livePos()):this.through()&&this.pos()>5?' · resumes at '+dur(this.pos()):''))},
   async set(blob,name,fresh){this.pause();if(this.url)URL.revokeObjectURL(this.url);this.file=blob;this.name=name;this.url=URL.createObjectURL(blob);a.src=this.url;bg.src=this.url;
-   $('#'+id+'n').textContent=name;$('#'+id+'x').hidden=false;
+   $('#'+id+'n').textContent=name;$('#'+id+'x').hidden=false;$('#'+id+'c').hidden=false;slotVis();
    a.onloadedmetadata=()=>{this.findMap();if(fresh&&isFinite(a.duration)){$('#'+id+'m').value=a.duration>600?'through':'blend';store.set('f-'+id+'m',$('#'+id+'m').value)}this.showInfo();label()};
    if(fresh){store.set('pos-'+id,0);this.saved='saving on this phone…';this.showInfo();
     try{await idb.put(id,{blob,name});this.saved='saved on this phone, works offline'}catch(e){this.saved="couldn't save for offline use; load it again next time"}
     this.showInfo()}else{this.saved='saved on this phone, works offline'}
    this.upd();if(playing&&sess&&!sess.baked)this.play();label()},
   async clear(){this.pause();this.secs=null;$('#'+id+'s').hidden=true;if(this.url)URL.revokeObjectURL(this.url);this.file=null;this.url=null;a.removeAttribute('src');bg.removeAttribute('src');
-   $('#'+id+'n').textContent='Load sound '+(i+1);$('#'+id+'x').hidden=true;info('');store.set('pos-'+id,0);try{await idb.del(id)}catch(e){}label()}};
+   $('#'+id+'n').textContent=blank;$('#'+id+'x').hidden=true;$('#'+id+'c').hidden=true;slotVis();info('');store.set('pos-'+id,0);try{await idb.del(id)}catch(e){}label()}};
  $('#'+id+'f').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)s.set(f,f.name,true)});
  $('#'+id+'x').addEventListener('click',()=>s.clear());
  $('#'+id+'list').addEventListener('click',e=>{const b=e.target.closest('.sec');if(b)s.seek(s.secs[+b.dataset.i].t)});
@@ -412,7 +453,8 @@ function makeSlot(i){const id='s'+i,box=document.createElement('div');
   el.addEventListener('input',()=>{store.set('f-'+id+x,el.value);s.upd()});el.addEventListener('change',()=>{store.set('f-'+id+x,el.value);s.showInfo()})});
  idb.get(id).then(r=>{if(r&&r.blob)s.set(r.blob,r.name||'Saved sound',false)}).catch(()=>{});
  return s}
-slots=[makeSlot(0),makeSlot(1)];
+function slotVis(){const b=$('#s1box');if(b&&slots.length)b.hidden=!(slots[0].file||slots[1].file)}
+slots=[makeSlot(0),makeSlot(1)];slotVis();
 
 /* ---------- controls and saved settings ---------- */
 ['medDur','breath','sleepDur','lDelay','lEvery','lWin','lVol'].forEach(id=>{const el=$('#'+id),v=store.get('f-'+id,null);if(v!=null)el.value=v;el.addEventListener('change',()=>store.set('f-'+id,el.value))});
@@ -428,7 +470,7 @@ $('#testCue').addEventListener('click',async()=>{initLive();try{await ctx.resume
 let lastTap=0;$('#dark').addEventListener('click',()=>$('#veil').classList.add('on'));
 $('#veil').addEventListener('click',()=>{const n=Date.now();if(n-lastTap<500)$('#veil').classList.remove('on');lastTap=n});
 
-setMode(store.get('mode','meditate'));checkUnlocks();chimeLoop();label();
+bInfo();setMode(store.get('mode','meditate'));checkUnlocks();chimeLoop();label();
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>

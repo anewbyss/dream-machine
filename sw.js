@@ -1,5 +1,5 @@
 // Offline cache for Dream Machine. Bump VERSION whenever any app file changes.
-const VERSION = 'dm-v3';
+const VERSION = 'dm-v4';
 const FILES = [
   './',
   'index.html',
