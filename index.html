@@ -400,7 +400,7 @@ const mmss=t=>{t=Math.floor(t);const hh=Math.floor(t/3600),m=Math.floor(t%3600/6
 const dur=d=>{if(d<60)return Math.round(d)+' sec';d=Math.round(d/60);return d>=60?Math.floor(d/60)+' h '+(d%60)+' min':d+' min'};
 function makeSlot(i){const id='s'+i,box=document.createElement('div');box.className='slot';box.id=id+'box';
  const blank=i?'Add another sound':'Choose a track';
- box.innerHTML=`<label class="file"><input type="file" accept="audio/*" id="${id}f"><span id="${id}n">${blank}</span></label>
+ box.innerHTML=`<label class="file"><input type="file" accept="audio/*,audio/mpeg,.mp3,.m4a,.aac,.wav" id="${id}f"><span id="${id}n">${blank}</span></label>
  <div id="${id}c" hidden><div class="mix"><label for="${id}m">Play as</label><select id="${id}m"><option value="through">Straight through</option><option value="blend">Loop in the mix</option></select>
  <label for="${id}v">Level</label><input type="range" id="${id}v" min="0" max="1" step="0.01" value="0.6">
  <label for="${id}r">Slow down</label><input type="range" id="${id}r" min="0" max="0.5" step="0.01" value="0.15">
@@ -435,17 +435,25 @@ function makeSlot(i){const id='s'+i,box=document.createElement('div');box.classN
   playBg(){if(!this.through())return null;try{bg.currentTime=this.startPos()}catch(e){}bg.playbackRate=1-this.vals().r;return bg.play().catch(()=>{})},
   pause(){if(!a.paused)this.savePos(a);if(!bg.paused)this.savePos(bg);a.pause();bg.pause()},
   tick(){if(!a.paused)this.savePos(a);if(!bg.paused)this.savePos(bg);if(this.secs){const c=this.secAt(this.livePos());if(c!==this._c){this._c=c;this.renderSecs();this.showInfo()}}},
-  showInfo(){const d=a.duration,c=this.secAt(this.livePos()),now=!a.paused||!bg.paused;info((isFinite(d)?dur(d)+' · ':'')+(this.saved||'')+(c?(now?' · now: ':' · next: ')+MOODS[c.k][0]+' at '+mmss(this.livePos()):this.through()&&this.pos()>5?' · resumes at '+dur(this.pos()):''))},
-  async set(blob,name,fresh){this.pause();if(this.url)URL.revokeObjectURL(this.url);this.file=blob;this.name=name;this.url=URL.createObjectURL(blob);a.src=this.url;bg.src=this.url;
+  showInfo(){if(this.err)return info(this.err);const d=a.duration,c=this.secAt(this.livePos()),now=!a.paused||!bg.paused;info((isFinite(d)?dur(d)+' · ':'')+(this.saved||'')+(c?(now?' · now: ':' · next: ')+MOODS[c.k][0]+' at '+mmss(this.livePos()):this.through()&&this.pos()>5?' · resumes at '+dur(this.pos()):''))},
+  async set(blob,name,fresh){try{
+   this.pause();if(this.url)URL.revokeObjectURL(this.url);this.file=blob;this.name=name;this.url=URL.createObjectURL(blob);
    $('#'+id+'n').textContent=name;$('#'+id+'x').hidden=false;$('#'+id+'c').hidden=false;slotVis();
+   this.saved=fresh?'loading…':'saved on this phone, works offline';this.showInfo();
+   this.err='';a.onerror=()=>{const c=a.error?a.error.code:0;this.err=c===4?"This phone can't play this file type. Try an MP3 or M4A.":"Couldn't open this file (error "+c+"). Try loading it again.";info(this.err)};
    a.onloadedmetadata=()=>{this.findMap();if(fresh&&isFinite(a.duration)){$('#'+id+'m').value=a.duration>600?'through':'blend';store.set('f-'+id+'m',$('#'+id+'m').value)}this.showInfo();label()};
+   a.src=this.url;bg.src=this.url;a.load();
    if(fresh){store.set('pos-'+id,0);this.saved='saving on this phone…';this.showInfo();
-    try{await idb.put(id,{blob,name});this.saved='saved on this phone, works offline'}catch(e){this.saved="couldn't save for offline use; load it again next time"}
-    this.showInfo()}else{this.saved='saved on this phone, works offline'}
-   this.upd();if(playing&&sess&&!sess.baked)this.play();label()},
+    let room=true;try{if(navigator.storage){if(navigator.storage.persist)await navigator.storage.persist();const e=await navigator.storage.estimate();if(e&&e.quota&&e.quota-(e.usage||0)<blob.size*1.1)room=false}}catch(e){}
+    if(!room)this.saved='plays now, but too big to save on this phone, so load it again next time';
+    else{try{await Promise.race([idb.put(id,{blob,name}),new Promise((_,r)=>setTimeout(()=>r(Error('timeout')),90000))]);this.saved='saved on this phone, works offline'}
+     catch(e){this.saved="plays now, but couldn't save it on this phone, so load it again next time"}}
+    this.showInfo()}
+   this.upd();if(playing&&sess&&!sess.baked)this.play();label()
+  }catch(e){info('Something went wrong loading this file: '+String(e&&e.message||e).slice(0,80))}},
   async clear(){this.pause();this.secs=null;$('#'+id+'s').hidden=true;if(this.url)URL.revokeObjectURL(this.url);this.file=null;this.url=null;a.removeAttribute('src');bg.removeAttribute('src');
    $('#'+id+'n').textContent=blank;$('#'+id+'x').hidden=true;$('#'+id+'c').hidden=true;slotVis();info('');store.set('pos-'+id,0);try{await idb.del(id)}catch(e){}label()}};
- $('#'+id+'f').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)s.set(f,f.name,true)});
+ $('#'+id+'f').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f){info('No file was picked.');return}if(!f.size){info('That file is empty. It may not have finished downloading.');return}$('#'+id+'c').hidden=false;s.set(f,f.name,true)});
  $('#'+id+'x').addEventListener('click',()=>s.clear());
  $('#'+id+'list').addEventListener('click',e=>{const b=e.target.closest('.sec');if(b)s.seek(s.secs[+b.dataset.i].t)});
  {const au=$('#'+id+'auto');au.checked=store.get('f-'+id+'auto',true);au.addEventListener('change',()=>store.set('f-'+id+'auto',au.checked))}
