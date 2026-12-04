@@ -49,6 +49,15 @@ button:focus-visible,select:focus-visible,input:focus-visible,label.file:focus-w
 .tabs button[aria-selected=true]{background:#232737;color:var(--ink)}
 .panel{background:var(--panel);border-radius:16px;padding:18px;margin-top:10px}
 .panel p{margin:0 0 12px;color:var(--mute);font-size:15px}
+.journey{margin:-2px 0 14px;cursor:pointer}.jhead{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute)}.jhead span:first-child{color:var(--ink);font-weight:500}
+#jsvg{display:block;width:100%;height:36px;margin:4px 0 2px}.jsub{font-size:13px;color:var(--mute)}
+.tmap{position:relative;margin:8px 0 6px}.tmap svg{display:block;width:100%;height:150px;cursor:pointer;touch-action:pan-y}
+.acts{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 0 8px}
+.act{flex:none;scroll-snap-align:start;width:180px;text-align:left;background:#181b26;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;min-height:44px}
+.act b{display:block;font:600 18px/1.1 "Cormorant Garamond",serif}.act small{display:block;color:var(--mute);font-size:13px;line-height:1.4;margin-top:3px}.act .n{font-size:12px;color:var(--mute)}
+.act.on{border-color:var(--ac);background:#22202a}
+.sw.flat{margin:0;padding:0;background:none}
+.meter{height:8px;border-radius:4px;background:#1d2030;overflow:hidden}.meter i{display:block;height:100%;width:0;background:var(--ac);transition:width .15s}
 .hint{color:var(--mute);font-size:13px;line-height:1.45;margin:0}
 .sep{height:1px;background:var(--line);margin:6px 0 10px}
 .ghost.small{min-height:44px;padding:0 16px;font-size:15px}
@@ -90,6 +99,7 @@ label.file input{position:absolute;opacity:0;width:1px;height:1px}
 
 <div class="stage paused" id="stage"><canvas id="cv" aria-hidden="true"></canvas>
 <div class="cue"><b id="cueTxt">Ready when you are</b><span id="cueSub">Headphones recommended</span></div></div>
+<div class="journey" id="journey" hidden><div class="jhead"><span id="jAct"></span><span id="jTime"></span></div><svg id="jsvg" aria-label="Where you are in your track"></svg><div class="jsub" id="jSec"></div></div>
 
 <div class="row"><button class="play" id="play">Begin</button><button class="ghost" id="dark">Dark screen</button></div>
 <div class="bar" id="bar" hidden><i></i></div>
@@ -133,8 +143,18 @@ label.file input{position:absolute;opacity:0;width:1px;height:1px}
 <div class="row" style="justify-content:space-between;margin-top:8px"><p class="hint" style="margin:0;flex:1 1 200px">With the lock switch on, changes apply the next time you tap Prepare.</p><button class="ghost small" id="resetMix">Reset to this dream</button></div>
 </div>
 
+<h2>Room</h2>
+<p class="sub">Like the original, the app can listen through the mic and fold the sounds around you into the dream.</p>
+<div class="panel">
+<label class="sw flat"><input type="checkbox" id="micOn"><span><b>Listen to the room</b><small>Voices and room sounds become echoes, and sudden sounds ring chimes. Nothing is recorded or saved.</small></span></label>
+<div class="mix" style="margin-top:6px"><label for="micMix">Room echo</label><input type="range" id="micMix" min="0" max="1" step="0.01" value="0.5">
+<label for="micSens">Chimes from sound</label><input type="range" id="micSens" min="0" max="1" step="0.01" value="0.5">
+<label>Room</label><div class="meter"><i id="micMeter"></i></div></div>
+<p class="hint" id="roomMsg">Works while the screen is on, so turn the lock switch off and use Dark screen. Headphones stop it hearing itself. A room that stays quiet for 2 minutes opens a new dream.</p>
+</div>
+
 <h2>Your music</h2>
-<p class="sub">Load MP3s or iTunes purchases from your phone. They're saved only on this phone, never uploaded, and work offline.</p>
+<p class="sub">A track you load here plays with every session: tap Begin (or Prepare, then Start) and it starts with the dream sounds. It's saved only on this phone and works offline.</p>
 <div class="panel" id="slots"></div>
 
 <details class="help"><summary>How to use it</summary>
@@ -163,10 +183,12 @@ const SCENES=[
   mix:{ocean:.35,wind:.35,hum:.35,horn:.6,pad:.25,chime:.12,binaural:.3},chords:[[33,40,45,48],[31,38,43,46],[29,36,41,45]],scale:[57,60,62,64,67]},
  {id:'dawn',name:'First light',hint:'Opens 5 to 9 am',c:['#6b4a3a','#1b1520'],ok:h=>h>=5&&h<9,beat:10,
   mix:{wind:.15,ocean:.25,pad:.6,chime:.45,horn:.1,binaural:.2},chords:[[41,48,53,57],[43,50,55,59],[36,43,48,52]],scale:[65,67,69,72,74,77]},
+ {id:'hush',name:'Hush',hint:'Opens when the room stays quiet for 2 minutes',c:['#2a3150','#090b14'],ok:()=>store.get('hush',false),beat:5,
+  mix:{wind:.12,ocean:.2,hum:.2,horn:.2,pad:.5,chime:.22,binaural:.25},chords:[[43,50,55,59],[40,47,52,57],[45,52,57,60]],scale:[67,71,72,74,76,79]},
  {id:'deep',name:'The deep',hint:'Opens after 3 sessions',c:['#103a3e','#04090c'],ok:()=>store.get('done',0)>=3,beat:2,
   mix:{ocean:.55,hum:.45,horn:.5,pad:.2,chime:.08,binaural:.3},chords:[[26,33,38,41],[24,31,36,39],[29,36,41,44]],scale:[50,53,55,57,60]}
 ];
-const GLOW={drift:'#ff9a76',rain:'#7fc4ff',limbo:'#c79bff',dawn:'#ffc27a',deep:'#5fe0c8'};SCENES.forEach(s=>s.glow=GLOW[s.id]);
+const GLOW={drift:'#ff9a76',rain:'#7fc4ff',limbo:'#c79bff',dawn:'#ffc27a',deep:'#5fe0c8',hush:'#b8c4ff'};SCENES.forEach(s=>s.glow=GLOW[s.id]);
 const LAYERS=[['rain','Rain',.9],['ocean','Ocean',1],['wind','Wind',.8],['hum','Low hum',1.3],['horn','Deep horn',.55],['pad','Pad',.3],['chime','Chimes',.5],['binaural','Binaural',.12]];
 const BREATH={calm:[['Breathe in',5.5,1],['Breathe out',5.5,0]],box:[['Breathe in',4,1],['Hold',4,1],['Breathe out',4,0],['Hold',4,0]],'478':[['Breathe in',4,1],['Hold',7,1],['Breathe out',8,0]]};
 
@@ -297,10 +319,10 @@ async function startLive(){initLive();try{await ctx.resume()}catch(e){}
  master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setTargetAtTime(vol,ctx.currentTime,1.2);
  const t0=Date.now();
  if(mode==='meditate')sess={t0,dur:+$('#medDur').value*60};else if(mode==='sleep')sess={t0,dur:+$('#sleepDur').value*60};else sess={t0,dur:0,next:+$('#lDelay').value*60};
- clearTimeout(swellT);liveSwell();slots.forEach(s=>s.play());if(mode!=='lucid')bellInto(ctx,ctx.currentTime,.35,master,live.rev);onStarted()}
+ clearTimeout(swellT);liveSwell();slots.forEach(s=>s.play());if($('#micOn').checked)micStart();if(mode!=='lucid')bellInto(ctx,ctx.currentTime,.35,master,live.rev);onStarted()}
 function stop(done){if(!playing)return;playing=false;$('#stage').classList.add('paused');
  const el=sess?(Date.now()-sess.t0)/1000:0,baked=sess&&sess.baked;if(done||el>=600){store.set('done',store.get('done',0)+1);checkUnlocks()}
- sess=null;clearTimeout(swellT);
+ sess=null;clearTimeout(swellT);micStop();
  if(baked){player.pause();slots.forEach(s=>s.pause())}else if(ctx){master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setTargetAtTime(0,ctx.currentTime,.6);setTimeout(()=>{if(!playing)slots.forEach(s=>s.pause())},2500)}
  setCue(done?'Session complete':'Ready when you are',done?'Sessions finished: '+store.get('done',0):'Headphones recommended');
  try{wakeLock&&wakeLock.release();wakeLock=null}catch(e){}label()}
@@ -345,7 +367,7 @@ function frame(t){requestAnimationFrame(frame);
  if(document.hidden||$('#veil').classList.contains('on')||!W)return;
  const slow=RM.matches?.25:1,dt=Math.min(.05,(t-last)/1000||0)*slow;last=t;const T=t*slow;
  if(an&&playing&&sess&&!sess.baked){an.getByteTimeDomainData(buf);let r=0;for(let i=0;i<buf.length;i++){const x=(buf[i]-128)/128;r+=x*x}lvl=lvl*.9+Math.sqrt(r/buf.length)*.1}else lvl*=.95;
- const on=playing,sc=scene,glow=sc.glow,b=breath(t),cx=W/2,cy=H*.45,R=Math.min(W*.47,H*.42),coreR=R*(.2+.1*b+Math.min(.05,lvl*.4)),tilt=.3+.05*Math.sin(T/9000),dim=on?1:.62;
+ const on=playing,sc=scene,glow=sc.glow,b=breath(t),cx=W/2,cy=H*.45,R=Math.min(W*.47,H*.42),coreR=R*(.2+.1*b+Math.min(.05,lvl*.4)+(mic?Math.min(.06,mic.lvl*1.2):0)),tilt=.3+.05*Math.sin(T/9000),dim=on?1:.62;
  g2.clearRect(0,0,W,H);
  for(const s of stars){const tw=.35+.65*(.5+.5*Math.sin(T/1600*(.4+s.z)+s.p));g2.fillStyle=rgba('#ece6d6',(.05+.22*s.z*tw)*dim);const z=.6+s.z*.9;g2.fillRect(s.x*W,s.y*H,z,z)}
  let gr=g2.createRadialGradient(cx,cy,coreR*.6,cx,cy,R*1.2);gr.addColorStop(0,rgba(glow,.3*dim+.08*b));gr.addColorStop(.5,rgba(glow,.06*dim));gr.addColorStop(1,rgba(glow,0));g2.fillStyle=gr;g2.fillRect(0,0,W,H);
@@ -392,10 +414,13 @@ const MOODS={still:['Still','Sparse and quiet, almost nothing moving',['sleep','
  deep:['Deep current','Low, dark and steady, a slow undertow',['sleep','meditate','lucid']],
  drifting:['Drifting','Even and unhurried, somewhere in between',['meditate','lucid']],
  'letting-go':['Letting go','Starts full, then fades away',['sleep']],
- rising:['Rising','Builds from quiet to a huge swell',[]],
+ rising:['Rising','From quiet to a huge swell',[]],
  soaring:['Soaring','Loud, bright and wide open',[]],
  restless:['Restless','Busy and driving, lots of motion',[]]};
-const MAPS=[{size:203140839,len:8464,secs:[[0,'still'],[175,'rising'],[605,'deep'],[1210,'drifting'],[1780,'still'],[1962,'rising'],[2115,'deep'],[3013,'letting-go'],[3269,'weightless'],[3377,'restless'],[3593,'deep'],[3960,'drifting'],[4710,'deep'],[5314,'rising'],[5629,'soaring'],[6460,'letting-go'],[7053,'soaring'],[7526,'weightless'],[7790,'soaring'],[8126,'restless']]}];
+const INTENT={still:'Settle',weightless:'Float',deep:'Sink deeper',drifting:'Wander','letting-go':'Release',rising:'Build',soaring:'Break through',restless:'Stir'};
+const MAPS=[{size:203140839,len:8464,step:15,energy:'dd97higghih78llmllllkkknoomggnruxyyzzzwd5fhkprsomnmmmlllgb8420179djnoosuuwrmmnoqb47777bilmnoommmj9crvpcfpqollkjikiimph00057ejiie8102qsomuzyr75ilkkjjklmmlgc99gkjjloonnnmnoonmnonjedfhijjjlkmnlhfgiiimpqm3053gqrrspib98afb00002cj409eknpqolmpuwjbjpqpmigjibacfjlmmmmmlkc00kmd7bhkj838bhmnmllllnplgfijklmljjgfjpsqnoruxtorwogiiiklmmmnmnqrmjoqpqstqrttqidfkprstttsrf8fkosupjhhjnpuyyzzzzlgnnpsokquusopstuvxzy84lkortuuuvxxvtuvwvutsonvzwrjffgilokgjklpqmhhjmooqstsoh856gpkaa9547999adfe948kpqrstsstqmlpwyskjmopqsuuwzzy4006645887dkmmmla08oprroilsuvwrlbftttuvukeikkjjkkkjknorttnkmp900',
+ acts:[[0,'Going under','Settle in and let the first swell carry you down'],[1210,'First dream','Wander, then sink into the first deep stretch'],[3013,'Between worlds','The quietest act: release, float, then stir'],[3960,'The deep dream','Long and low, building toward the peak'],[5629,'The summit','The most intense stretch: break through, then let go'],[7526,'Return','Float back up toward waking']],
+ secs:[[0,'still'],[175,'rising'],[605,'deep'],[1210,'drifting'],[1780,'still'],[1962,'rising'],[2115,'deep'],[3013,'letting-go'],[3269,'weightless'],[3377,'restless'],[3593,'deep'],[3960,'drifting'],[4710,'deep'],[5314,'rising'],[5629,'soaring'],[6460,'letting-go'],[7053,'soaring'],[7526,'weightless'],[7790,'soaring'],[8126,'restless']]}];
 const mmss=t=>{t=Math.floor(t);const hh=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return (hh?hh+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
 const dur=d=>{if(d<60)return Math.round(d)+' sec';d=Math.round(d/60);return d>=60?Math.floor(d/60)+' h '+(d%60)+' min':d+' min'};
 function makeSlot(i){const id='s'+i,box=document.createElement('div');box.className='slot';box.id=id+'box';
@@ -406,22 +431,24 @@ function makeSlot(i){const id='s'+i,box=document.createElement('div');box.classN
  <label for="${id}r">Slow down</label><input type="range" id="${id}r" min="0" max="0.5" step="0.01" value="0.15">
  <label for="${id}h">Haze</label><input type="range" id="${id}h" min="0" max="1" step="0.01" value="0.5"></div>
  <div class="row" style="margin:4px 0 14px"><small id="${id}i" style="flex:1;color:var(--mute);font-size:13px"></small><button class="ghost" id="${id}x" style="min-height:44px" hidden>Remove</button></div>
- <div id="${id}s" hidden><p class="hint" style="margin:6px 0 0">Sections and moods</p><label class="chk"><input type="checkbox" id="${id}auto"> Start each session at a section that suits the mode</label><div class="secs" id="${id}list"></div></div></div>`;
+ <div id="${id}s" hidden><p class="hint" style="margin:6px 0 0">Journey map: energy over the whole track, coloured by mood. Tap to jump.</p><div class="tmap"><svg id="${id}svg"></svg></div><div class="acts" id="${id}acts"></div><p class="hint" style="margin:6px 0 0">Sections and moods</p><label class="chk"><input type="checkbox" id="${id}auto"> Start each session at a section that suits the mode</label><div class="secs" id="${id}list"></div></div></div>`;
  $('#slots').appendChild(box);
  const mk=()=>{const x=new Audio();x.preservesPitch=false;x.webkitPreservesPitch=false;x.mozPreservesPitch=false;x.preload='auto';return x};
  const a=mk(),bg=mk();a.loop=true;bg.loop=true;
  const info=t=>{$('#'+id+'i').textContent=t};
- const s={a,bg,file:null,name:'',url:null,wired:false,g:null,lp:null,wet:null,saved:'',secs:null,
-  findMap(){const d=a.duration,m=MAPS.find(m=>m.size===this.file.size||(isFinite(d)&&Math.abs(d-m.len)<2));this.secs=m?m.secs.map(([t,k],i,ar)=>({t,k,end:i+1<ar.length?ar[i+1][0]:(isFinite(d)?d:m.len)})):null;
-   $('#'+id+'s').hidden=!this.secs;this.renderSecs()},
+ const s={id,a,bg,file:null,name:'',url:null,wired:false,g:null,lp:null,wet:null,saved:'',secs:null,
+  findMap(){const d=a.duration,m=MAPS.find(m=>m.size===this.file.size||(isFinite(d)&&Math.abs(d-m.len)<2));this.map=m||null;this.len=isFinite(d)?d:(m?m.len:0);this.secs=m?m.secs.map(([t,k],i,ar)=>({t,k,end:i+1<ar.length?ar[i+1][0]:(isFinite(d)?d:m.len)})):null;
+   $('#'+id+'s').hidden=!this.secs;this.renderSecs();this.renderActs();drawMaps()},
+  actAt(t){const A=this.map&&this.map.acts;if(!A)return null;let k=0;for(let i=0;i<A.length;i++)if(t>=A[i][0])k=i;return k},
+  renderActs(){if(!this.map)return;const k=this.actAt(this.livePos());$('#'+id+'acts').innerHTML=this.map.acts.map((x,i)=>`<button class="act${i===k?' on':''}" data-t="${x[0]}"><span class="n">Act ${i+1} · ${mmss(x[0])}</span><b>${x[1]}</b><small>${x[2]}</small></button>`).join('')},
   secAt(t){return this.secs?this.secs.find(x=>t>=x.t&&t<x.end)||this.secs[0]:null},
   renderSecs(){if(!this.secs)return;const cur=this.secAt(this.livePos());
-   $('#'+id+'list').innerHTML=this.secs.map((x,i)=>{const M=MOODS[x.k],fit=M[2].includes(mode);return `<button class="sec${x===cur?' on':''}" data-i="${i}" style="--mc:${MOODC[x.k]}"><span class="tm">${mmss(x.t)}</span><span><b>${M[0]}</b><small>${M[1]} · ${Math.round((x.end-x.t)/60)} min${fit?' · suits '+mode:''}</small></span></button>`}).join('')},
+   $('#'+id+'list').innerHTML=this.secs.map((x,i)=>{const M=MOODS[x.k],fit=M[2].includes(mode);return `<button class="sec${x===cur?' on':''}" data-i="${i}" style="--mc:${MOODC[x.k]}"><span class="tm">${mmss(x.t)}</span><span><b>${M[0]}</b><small>${INTENT[x.k]}: ${M[1].charAt(0).toLowerCase()+M[1].slice(1)} · ${Math.round((x.end-x.t)/60)} min${fit?' · suits '+mode:''}</small></span></button>`}).join('')},
   livePos(){return !bg.paused?bg.currentTime:!a.paused?a.currentTime:this.pos()},
   // pick where to start: stay if the current section suits the mode, else the next one that does
   startPos(){const p=this.pos();if(!this.secs||!$('#'+id+'auto').checked)return p;const ok=x=>MOODS[x.k][2].includes(mode),c=this.secAt(p);if(c&&ok(c))return p;
    const n=this.secs.find(x=>x.t>p&&ok(x))||this.secs.find(ok);return n?n.t:p},
-  seek(t){store.set('pos-'+id,t);[a,bg].forEach(el=>{if(!el.paused)try{el.currentTime=t}catch(e){}});this.renderSecs();this.showInfo()},
+  seek(t){store.set('pos-'+id,t);[a,bg].forEach(el=>{if(!el.paused)try{el.currentTime=t}catch(e){}});this.renderSecs();this.renderActs();this.showInfo();drawMaps()},
   vals(){return{v:+$('#'+id+'v').value,r:+$('#'+id+'r').value,h:+$('#'+id+'h').value}},
   // long files play as their own track; only short ones are mixed into the rendered loop
   through(){return !!this.file&&($('#'+id+'m').value==='through'||this.file.size>6e7)},
@@ -434,7 +461,7 @@ function makeSlot(i){const id='s'+i,box=document.createElement('div');box.classN
   play(){if(!this.url)return;this.wire();try{a.currentTime=this.startPos()}catch(e){}a.play().catch(()=>{})},
   playBg(){if(!this.through())return null;try{bg.currentTime=this.startPos()}catch(e){}bg.playbackRate=1-this.vals().r;return bg.play().catch(()=>{})},
   pause(){if(!a.paused)this.savePos(a);if(!bg.paused)this.savePos(bg);a.pause();bg.pause()},
-  tick(){if(!a.paused)this.savePos(a);if(!bg.paused)this.savePos(bg);if(this.secs){const c=this.secAt(this.livePos());if(c!==this._c){this._c=c;this.renderSecs();this.showInfo()}}},
+  tick(){if(!a.paused)this.savePos(a);if(!bg.paused)this.savePos(bg);if(this.secs){const c=this.secAt(this.livePos());if(c!==this._c){this._c=c;this.renderSecs();this.renderActs();this.showInfo()}}},
   showInfo(){if(this.err)return info(this.err);const d=a.duration,c=this.secAt(this.livePos()),now=!a.paused||!bg.paused;info((isFinite(d)?dur(d)+' · ':'')+(this.saved||'')+(c?(now?' · now: ':' · next: ')+MOODS[c.k][0]+' at '+mmss(this.livePos()):this.through()&&this.pos()>5?' · resumes at '+dur(this.pos()):''))},
   async set(blob,name,fresh){try{
    this.pause();if(this.url)URL.revokeObjectURL(this.url);this.file=blob;this.name=name;this.url=URL.createObjectURL(blob);
@@ -451,16 +478,71 @@ function makeSlot(i){const id='s'+i,box=document.createElement('div');box.classN
     this.showInfo()}
    this.upd();if(playing&&sess&&!sess.baked)this.play();label()
   }catch(e){info('Something went wrong loading this file: '+String(e&&e.message||e).slice(0,80))}},
-  async clear(){this.pause();this.secs=null;$('#'+id+'s').hidden=true;if(this.url)URL.revokeObjectURL(this.url);this.file=null;this.url=null;a.removeAttribute('src');bg.removeAttribute('src');
+  async clear(){this.pause();this.secs=null;this.map=null;$('#'+id+'s').hidden=true;if(this.url)URL.revokeObjectURL(this.url);this.file=null;this.url=null;a.removeAttribute('src');bg.removeAttribute('src');
    $('#'+id+'n').textContent=blank;$('#'+id+'x').hidden=true;$('#'+id+'c').hidden=true;slotVis();info('');store.set('pos-'+id,0);try{await idb.del(id)}catch(e){}label()}};
  $('#'+id+'f').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f){info('No file was picked.');return}if(!f.size){info('That file is empty. It may not have finished downloading.');return}if(/\.download$/i.test(f.name)){info('That file is still downloading (its name ends in .download). Let it finish in Files, then load the .mp3.');return}if(f.type&&!/^audio\/|^video\/mp4/.test(f.type)&&!/\.(mp3|m4a|aac|wav|aif|aiff|caf|flac|ogg|opus)$/i.test(f.name)){info("That doesn't look like an audio file. Pick an MP3 or M4A.");return}$('#'+id+'c').hidden=false;s.set(f,f.name,true)});
  $('#'+id+'x').addEventListener('click',()=>s.clear());
  $('#'+id+'list').addEventListener('click',e=>{const b=e.target.closest('.sec');if(b)s.seek(s.secs[+b.dataset.i].t)});
+ $('#'+id+'acts').addEventListener('click',e=>{const b=e.target.closest('.act');if(b)s.seek(+b.dataset.t)});
+ $('#'+id+'svg').addEventListener('click',e=>{if(!s.map)return;const r=e.currentTarget.getBoundingClientRect();s.seek(Math.max(0,Math.min(s.len-5,(e.clientX-r.left)/r.width*s.len)))});
  {const au=$('#'+id+'auto');au.checked=store.get('f-'+id+'auto',true);au.addEventListener('change',()=>store.set('f-'+id+'auto',au.checked))}
  ['m','v','r','h'].forEach(x=>{const el=$('#'+id+x),v=store.get('f-'+id+x,null);if(v!=null)el.value=v;
   el.addEventListener('input',()=>{store.set('f-'+id+x,el.value);s.upd()});el.addEventListener('change',()=>{store.set('f-'+id+x,el.value);s.showInfo()})});
  idb.get(id).then(r=>{if(r&&r.blob)s.set(r.blob,r.name||'Saved sound',false)}).catch(()=>{});
  return s}
+/* ---------- journey maps ---------- */
+function trackSlot(){return slots.find(s=>s.file&&s.through()&&s.map)||null}
+function mapSVG(svg,s,big){const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;const m=s.map,L=s.len||m.len,e=m.energy,st=m.step,top=big?20:2,bot=big?16:2,ph=s.livePos();
+ const X=t=>t/L*W,Y=v=>top+(H-top-bot)*(1-parseInt(v,36)/35*.92);
+ let out='';
+ s.secs.forEach(x=>{let d=`M${X(x.t).toFixed(1)},${H-bot}`;for(let i=Math.floor(x.t/st);i*st<=x.end&&i<e.length;i++)d+=` L${X(Math.max(x.t,Math.min(x.end,i*st))).toFixed(1)},${Y(e[i]).toFixed(1)}`;d+=` L${X(x.end).toFixed(1)},${H-bot} Z`;
+  const cur=ph>=x.t&&ph<x.end;out+=`<path d="${d}" fill="${MOODC[x.k]}" fill-opacity="${cur?.95:.55}"/>`});
+ if(big){m.acts.forEach((x,i)=>{const ax=X(x[0]);if(i)out+=`<line x1="${ax}" x2="${ax}" y1="0" y2="${H-bot}" stroke="#ece6d6" stroke-opacity=".25" stroke-dasharray="2 3"/>`;out+=`<text x="${ax+4}" y="13" fill="#a19caf" font-size="11" font-family="Inter,sans-serif">${i+1}</text>`});
+  [0,1800,3600,5400,7200].filter(t=>t<L-600).forEach(t=>{out+=`<text x="${X(t)+2}" y="${H-3}" fill="#6f6b7d" font-size="10" font-family="Inter,sans-serif">${t/3600|0}:${String(t%3600/60).padStart(2,'0')}</text>`})}
+ out+=`<line x1="${X(ph)}" x2="${X(ph)}" y1="0" y2="${H}" stroke="#ece6d6" stroke-width="2"/><circle cx="${X(ph)}" cy="${big?top-6:H/2}" r="${big?4:3.5}" fill="#ece6d6"/>`;
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=out}
+function drawMaps(){slots.forEach(s=>{if(s.map&&!$('#'+s.id+'s').hidden)mapSVG($('#'+s.id+'svg'),s,true)});
+ const s=trackSlot(),j=$('#journey');j.hidden=!s;if(!s)return;mapSVG($('#jsvg'),s,false);
+ const t=s.livePos(),k=s.actAt(t),A=s.map.acts[k],c=s.secAt(t),on=!s.a.paused||!s.bg.paused;
+ $('#jAct').textContent=(on?'Now: ':'Starts at: ')+'Act '+(k+1)+' · '+A[1];$('#jTime').textContent=mmss(t)+' / '+mmss(s.len);
+ $('#jSec').textContent=MOODS[c.k][0]+' · '+INTENT[c.k]+' · '+A[2]}
+const mapRO=new ResizeObserver(()=>drawMaps());
+setInterval(drawMaps,1000);
+$('#journey').addEventListener('click',e=>{const s=trackSlot();if(!s)return;const sv=$('#jsvg'),r=sv.getBoundingClientRect();if(e.target.closest('svg'))s.seek(Math.max(0,Math.min(s.len-5,(e.clientX-r.left)/r.width*s.len)));else $('#'+s.id+'svg').scrollIntoView({behavior:'smooth',block:'center'})});
+
+/* ---------- room listening (microphone, live mode only) ---------- */
+let mic=null;
+const roomMsg=t=>{$('#roomMsg').textContent=t};
+async function micStart(){if(mic)return true;initLive();try{await ctx.resume()}catch(e){}
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){roomMsg("This browser can't use the microphone here. Open the app from its own link in Safari.");return false}
+ try{const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}});
+  const src=ctx.createMediaStreamSource(stream),an2=ctx.createAnalyser(),hp=ctx.createBiquadFilter(),lp=ctx.createBiquadFilter(),inG=ctx.createGain(),out=ctx.createGain(),
+   d1=ctx.createDelay(3),d2=ctx.createDelay(3),f1=ctx.createGain(),f2=ctx.createGain(),dk1=ctx.createBiquadFilter(),dk2=ctx.createBiquadFilter(),dry=ctx.createGain(),wet=ctx.createGain(),chimes=ctx.createGain();
+  an2.fftSize=1024;hp.type='highpass';hp.frequency.value=90;lp.frequency.value=1900;d1.delayTime.value=.73;d2.delayTime.value=1.19;f1.gain.value=.58;f2.gain.value=.52;dk1.frequency.value=1500;dk2.frequency.value=1100;dry.gain.value=.12;wet.gain.value=1;
+  src.connect(an2);src.connect(hp);hp.connect(lp);lp.connect(inG);
+  inG.connect(d1);d1.connect(dk1);dk1.connect(f1);f1.connect(d1);inG.connect(d2);d2.connect(dk2);dk2.connect(f2);f2.connect(d2);
+  dk1.connect(out);dk2.connect(out);inG.connect(dry);dry.connect(out);out.connect(wet);wet.connect(live.rev);out.connect(master);
+  chimes.connect(master);chimes.connect(live.rev);
+  const trem=ctx.createOscillator(),tg=ctx.createGain();trem.frequency.value=.11;tg.gain.value=.25;trem.connect(tg);tg.connect(out.gain);trem.start();out.gain.value=.75;
+  mic={stream,an:an2,inG,chimes,buf:new Float32Array(1024),lvl:0,floor:.01,last:0,quiet:0};micLevels();
+  roomMsg('Listening. Use headphones so it doesn\'t hear itself.');return true}
+ catch(e){roomMsg(e&&e.name==='NotAllowedError'?'Microphone access was blocked. On iPhone: Settings → Apps → Safari → Microphone → Allow, then try again.':"Couldn't start the microphone: "+(e&&e.message||e));return false}}
+function micStop(){if(!mic)return;mic.stream.getTracks().forEach(t=>t.stop());try{mic.inG.disconnect();mic.chimes.disconnect()}catch(e){}mic=null;$('#micMeter').style.width='0'}
+function micLevels(){if(!mic||!ctx)return;mic.inG.gain.setTargetAtTime(+$('#micMix').value*1.6,ctx.currentTime,.2);mic.chimes.gain.setTargetAtTime(.35+.65*+$('#micSens').value,ctx.currentTime,.2)}
+['micMix','micSens'].forEach(k=>{const el=$('#'+k),v=store.get('f-'+k,null);if(v!=null)el.value=v;el.addEventListener('input',()=>{store.set('f-'+k,el.value);micLevels()})});
+$('#micOn').checked=store.get('micOn',false);
+$('#micOn').addEventListener('change',async()=>{const on=$('#micOn').checked;store.set('micOn',on);
+ if(!on){micStop();roomMsg('Room listening is off.');return}
+ if(lockMode()){roomMsg('Room listening needs the screen on, so it only runs with the lock switch off. Turn it off above, then tap Begin.')}
+ const ok=await micStart();if(!ok){$('#micOn').checked=false;store.set('micOn',false);return}
+ if(!(playing&&sess&&!sess.baked)){micStop();roomMsg('Microphone allowed. It will listen while a session plays with the lock switch off.')}});
+setInterval(()=>{if(!mic)return;mic.an.getFloatTimeDomainData(mic.buf);let r=0;for(let i=0;i<mic.buf.length;i++)r+=mic.buf[i]*mic.buf[i];r=Math.sqrt(r/mic.buf.length);
+ mic.lvl=mic.lvl*.8+r*.2;if(r<mic.floor*2)mic.floor=mic.floor*.995+r*.005;$('#micMeter').style.width=Math.min(100,mic.lvl*900)+'%';
+ const now=performance.now(),sens=+$('#micSens').value;
+ if(sens>0&&r>Math.max(mic.floor*(5-3*sens),.012)&&now-mic.last>260){mic.last=now;const sc=scene.scale;noteAt(ctx,ctx.currentTime,midi(sc[Math.floor(Math.random()*sc.length)]),.2+.25*Math.min(1,r*8),mic.chimes,3.5);ripple()}
+ if(r<.006)mic.quiet+=60;else mic.quiet=Math.max(0,mic.quiet-180);
+ if(mic.quiet>=120000&&!store.get('hush',false)){store.set('hush',true);checkUnlocks();ripple();setCue('A new dream opened','The quiet room opened Hush')}},60);
+
 function slotVis(){const b=$('#s1box');if(b&&slots.length)b.hidden=!(slots[0].file||slots[1].file)}
 slots=[makeSlot(0),makeSlot(1)];slotVis();
 
