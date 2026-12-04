@@ -13,7 +13,7 @@ It runs in the browser, installs to the home screen and works with no internet a
 - **Sections and moods**: a long track with a known section map gets a list of sections, each labelled with a mood (Still, Weightless, Deep current, Drifting, Letting go, Rising, Soaring, Restless) worked out from its loudness, brightness, bass and movement. Tap one to jump there, or let each mode start at a section that suits it. Maps hold only times and mood words.
 - **Your own tracks**: files you load are saved only on your device (in the browser's IndexedDB storage), never uploaded, so they work offline. Long tracks play straight through and resume where you left off; short ones can loop into the mix.
 
-All sound is generated in code from filtered noise, oscillators and reverb. There are no recordings and no AI.
+Rain, ocean waves, crickets and campfire are real recordings under free licenses (see [CREDITS.md](CREDITS.md)). Everything else (thunder, wind, hum, horn, pads, chimes, binaural beats) is synthesized in code. No AI.
 
 ## Lock-screen mode
 
@@ -47,6 +47,6 @@ Then open http://localhost:8000. The service worker needs `http://localhost` or 
 
 ## Privacy and safety
 
-- No audio is stored in this repo. `.gitignore` blocks audio, video and archive files so they can't be committed by accident.
+- The only audio in this repo is the four freely licensed ambient recordings in `sounds/` (see CREDITS.md). `.gitignore` blocks every other audio, video and archive file so nothing else can be committed by accident.
 - Files you load stay on your device and are never uploaded.
 - The app makes no requests to other sites: fonts and the encoder are bundled, and a Content-Security-Policy limits it to its own files.

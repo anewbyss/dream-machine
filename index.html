@@ -165,6 +165,7 @@ label.file input{position:absolute;opacity:0;width:1px;height:1px}
 <p><b>Your music:</b> long tracks play straight through and pick up where you left off; short ones loop into the mix. With the lock switch on, a long track plays beside the session, slowed but without haze.</p>
 <p><b>Sounds:</b> everything in the mixer is made from filtered noise, oscillators and reverb, with no recordings and no AI. Binaural beats need headphones.</p>
 <p><b>Dark screen:</b> double-tap to return.</p>
+<p><b>Sound credits:</b> Rain by alex36917 and Waves by Luftrum (Freesound, CC BY 3.0/4.0, loudness levelled and looped); Summer night by Lisa Redfern and Fireplace by ezwa (SoundBible, public domain); selected via the open-source Blanket app. Thunder, wind and music are synthesized. Full list in CREDITS.md in the project.</p>
 </details>
 </main>
 <div id="veil">double-tap to return</div><div id="flash"></div>
@@ -209,7 +210,14 @@ const GLOW={drift:'#ff9a76',rain:'#7fc4ff',limbo:'#c79bff',dawn:'#ffc27a',deep:'
 const esc=t=>String(t).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const fromCustom=x=>{const base=SCENES.find(s=>s.id===x.base)||SCENES[0];return Object.assign({},base,{id:x.id,name:x.name,base:x.base,hint:'Your mix',mix:x.mix,ok:()=>true,custom:true})};
 store.get('custom',[]).forEach(x=>SCENES.push(fromCustom(x)));
-const LAYERS=[['rain','Rain',1.1],['thunder','Thunder',2.2],['ocean','Ocean',1],['wind','Wind',.8],['fire','Campfire',.9],['crickets','Crickets',.6],['hum','Low hum',1.3],['horn','Deep horn',.55],['pad','Pad',.3],['chime','Chimes',.5],['binaural','Binaural',.12]];
+/* Real recordings (see CREDITS.md). Each loops seamlessly; the synthesized version plays until it loads. */
+const REC={rain:'sounds/rain.mp3',ocean:'sounds/waves.mp3',crickets:'sounds/crickets.mp3',fire:'sounds/fireplace.mp3'},REC_KEYS=Object.keys(REC),recBytes={};
+const recFetch=k=>recBytes[k]||(recBytes[k]=fetch(REC[k]).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}));
+REC_KEYS.forEach(k=>recFetch(k).catch(()=>{delete recBytes[k]}));
+function edges(b){const d=b.getChannelData(0),n=d.length,lim=Math.min(n>>2,b.sampleRate*.2|0);let s=0,e=n-1;while(s<lim&&Math.abs(d[s])<2e-4)s++;while(e>n-lim&&Math.abs(d[e])<2e-4)e--;return[s/b.sampleRate,(e+1)/b.sampleRate]}
+async function attachRec(c,g){await Promise.all(REC_KEYS.map(async k=>{try{const b=await decode(c,(await recFetch(k)).slice(0)),[s,e]=edges(b),src=c.createBufferSource();
+ src.buffer=b;src.loop=true;src.loopStart=s;src.loopEnd=e;src.connect(g.layers[k]);src.start(0,s+Math.random()*(e-s)*.5);g.SY[k].gain.value=0}catch(err){}}))}
+const LAYERS=[['rain','Rain',1.6],['thunder','Thunder',2.2],['ocean','Ocean',1.5],['wind','Wind',.8],['fire','Campfire',1.5],['crickets','Crickets',1.2],['hum','Low hum',1.3],['horn','Deep horn',.55],['pad','Pad',.3],['chime','Chimes',.5],['binaural','Binaural',.12]];
 const BREATH={calm:[['Breathe in',5.5,1],['Breathe out',5.5,0]],box:[['Breathe in',4,1],['Hold',4,1],['Breathe out',4,0],['Hold',4,0]],'478':[['Breathe in',4,1],['Hold',7,1],['Breathe out',8,0]]};
 
 let ctx,master,an,live=null,slots=[],playing=false,mode='meditate',scene=SCENES[0],sess=null,vol=store.get('vol',.8),swellT,chimeT,wakeLock=null;
@@ -255,13 +263,15 @@ function buildGraph(c,out){
  const nb={white:h.noise('white'),pink:h.noise('pink'),brown:h.noise('brown')};
  LAYERS.forEach(([k])=>{L[k]=gain(0);L[k].connect(out)});
  const send=(k,v)=>chain(L[k],gain(v),rev);
- const rb=h.rainBuf(),rg=gain(.9);lfo(.045,.18,rg.gain);chain(loop(rb),filt('highpass',350),filt('lowpass',9000),rg,L.rain);
- const pat=c.createBufferSource();pat.buffer=rb;pat.loop=true;pat.playbackRate.value=.55;pat.start();chain(pat,filt('lowpass',1100),gain(.55),L.rain);
- chain(loop(nb.brown),filt('lowpass',260),gain(.25),L.rain);
- const cb=h.cricketBuf(),cg=gain(1);lfo(.03,.3,cg.gain);chain(loop(cb),filt('highpass',2500),cg,L.crickets);
- const fl=filt('lowpass',5000);chain(loop(h.fireBuf()),filt('highpass',60),fl,L.fire);
+ // synthesized fallbacks for the recorded layers; muted once the real recording is attached
+ const SY={};REC_KEYS.forEach(k=>{SY[k]=gain(1);SY[k].connect(L[k])});
+ const rb=h.rainBuf(),rg=gain(.9);lfo(.045,.18,rg.gain);chain(loop(rb),filt('highpass',350),filt('lowpass',9000),rg,SY.rain);
+ const pat=c.createBufferSource();pat.buffer=rb;pat.loop=true;pat.playbackRate.value=.55;pat.start();chain(pat,filt('lowpass',1100),gain(.55),SY.rain);
+ chain(loop(nb.brown),filt('lowpass',260),gain(.25),SY.rain);
+ const cb=h.cricketBuf(),cg=gain(1);lfo(.03,.3,cg.gain);chain(loop(cb),filt('highpass',2500),cg,SY.crickets);
+ const fl=filt('lowpass',5000);chain(loop(h.fireBuf()),filt('highpass',60),fl,SY.fire);
  const thLP=filt('lowpass',220),thEnv=gain(0);chain(loop(nb.brown),thLP,thEnv,L.thunder);
- const ol=filt('lowpass',650),os=gain(.55);lfo(.085,.45,os.gain);lfo(.085,380,ol.frequency);chain(loop(nb.brown),ol,os,L.ocean);
+ const ol=filt('lowpass',650),os=gain(.55);lfo(.085,.45,os.gain);lfo(.085,380,ol.frequency);chain(loop(nb.brown),ol,os,SY.ocean);
  const wb=filt('bandpass',600,2.5),wg=gain(.6);lfo(.05,320,wb.frequency);lfo(.13,.35,wg.gain);chain(loop(nb.white),wb,wg,L.wind);
  chain(loop(nb.brown),filt('lowpass',170),L.hum);
  const env=gain(.12),dlp=filt('lowpass',160,2.5);chain(env,dlp,L.horn);send('horn',.8);
@@ -271,7 +281,7 @@ function buildGraph(c,out){
  send('chime',1.2);
  const Lo=c.createOscillator(),Ro=c.createOscillator();Lo.frequency.value=200;Ro.frequency.value=200+scene.beat;
  [[Lo,-1],[Ro,1]].forEach(([o,p])=>{if(c.createStereoPanner){const pan=c.createStereoPanner();pan.pan.value=p;chain(o,pan,L.binaural)}else chain(o,L.binaural);o.start()});
- return {rev,layers:L,voices,padV,env,dlp,binR:Ro,thEnv,thLP};
+ return {rev,layers:L,voices,padV,env,dlp,binR:Ro,thEnv,thLP,SY};
 }
 function swellAt(g,t,slow,isLive){const ch=scene.chords[Math.floor(Math.random()*scene.chords.length)];
  g.voices.forEach((o,i)=>o.frequency.setTargetAtTime(midi(ch[i%ch.length]-(i>=ch.length?12:0)),t,.6));
@@ -289,7 +299,7 @@ function cueInto(c,t,v,out,rev){const b=c.createGain();b.gain.value=v;b.connect(
 /* ---------- live playback ---------- */
 function initLive(){if(ctx)return;ctx=new (window.AudioContext||window.webkitAudioContext)();
  master=ctx.createGain();master.gain.value=0;const comp=ctx.createDynamicsCompressor();an=ctx.createAnalyser();an.fftSize=512;master.connect(comp);comp.connect(ctx.destination);comp.connect(an);
- live=buildGraph(ctx,master);slots.forEach(s=>s.wire())}
+ live=buildGraph(ctx,master);attachRec(ctx,live);slots.forEach(s=>s.wire())}
 function setLayer(k,v){if(!live)return;const sc=LAYERS.find(l=>l[0]===k)[2];live.layers[k].gain.setTargetAtTime(v*sc,ctx.currentTime,.8)}
 function thunderAt(g,t){const pk=.5+Math.random()*.5,rise=.2+Math.random()*.5,hold=.8+Math.random()*1.8;
  g.thEnv.gain.setTargetAtTime(pk,t,rise);g.thEnv.gain.setTargetAtTime(0,t+hold,2+Math.random()*2.5);g.thLP.frequency.setTargetAtTime(180+Math.random()*320,t,.3);g.thLP.frequency.setTargetAtTime(110,t+hold,2)}
@@ -308,7 +318,7 @@ async function renderLoop(){
  for(const s of slots)if(s.file&&!s.through()){try{dec.push({s,b:await decode(tmp,await s.file.arrayBuffer())})}catch(e){}}
  let Ls=240;dec.forEach(d=>{Ls=Math.max(Ls,Math.min(600,Math.ceil(d.b.duration/(1-d.s.vals().r))))});
  const off=new OfflineAudioContext(2,SR*(Ls+XF),SR),m=off.createGain(),comp=off.createDynamicsCompressor();m.connect(comp);comp.connect(off.destination);
- const g=buildGraph(off,m);
+ const g=buildGraph(off,m);await attachRec(off,g);
  LAYERS.forEach(([k,,sc])=>{g.layers[k].gain.value=+$('#m-'+k).value*sc});
  const slow=mode==='sleep'?1.6:1;
  for(let t=0;t<Ls+XF;t+=(14+Math.random()*8)*slow)swellAt(g,t,slow,false);

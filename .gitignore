@@ -22,3 +22,6 @@
 .DS_Store
 Thumbs.db
 node_modules/
+
+# Exception: the licensed ambient recordings shipped with the app (see CREDITS.md)
+!sounds/*.mp3

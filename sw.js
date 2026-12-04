@@ -1,5 +1,5 @@
 // Offline cache for Dream Machine. Bump VERSION whenever any app file changes.
-const VERSION = 'dm-v8';
+const VERSION = 'dm-v9';
 const FILES = [
   './',
   'index.html',
@@ -10,7 +10,11 @@ const FILES = [
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/maskable-512.png',
-  'icons/apple-touch-icon.png'
+  'icons/apple-touch-icon.png',
+  'sounds/rain.mp3',
+  'sounds/waves.mp3',
+  'sounds/crickets.mp3',
+  'sounds/fireplace.mp3'
 ];
 
 self.addEventListener('install', e => {
