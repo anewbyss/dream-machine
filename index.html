@@ -2,6 +2,8 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Dream Machine</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' blob:; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#07080d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -66,6 +68,12 @@ h2{font:600 24px/1.1 "Cormorant Garamond",serif;margin:30px 0 4px}
 .mix label{font-size:15px;color:var(--mute)}
 details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500}
 label.file{display:flex;align-items:center;justify-content:center;min-height:48px;border:1px dashed #3a3e52;border-radius:12px;cursor:pointer;font-size:15px;color:var(--mute);margin:8px 0;text-align:center;padding:4px 10px;position:relative}
+label.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px;color:var(--ink);cursor:pointer}label.chk input{width:22px;height:22px;accent-color:var(--ac);margin:0}
+.secs{display:grid;gap:6px;margin:4px 0 14px;max-height:360px;overflow-y:auto}
+.sec{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:10px;align-items:start;text-align:left;background:#181b26;border:1px solid transparent;border-radius:12px;padding:10px 12px;min-height:44px;cursor:pointer}
+.sec .tm{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px;padding-top:2px;white-space:nowrap}
+.sec b{display:block;font-weight:500;font-size:15px}.sec small{display:block;color:var(--mute);font-size:13px;line-height:1.4}
+.sec.on{border-color:var(--ac);background:#22202a}
 label.file input{position:absolute;opacity:0;width:1px;height:1px}
 .note{color:var(--mute);font-size:13px;margin-top:26px}
 .note b{color:var(--ink);font-weight:500}
@@ -338,6 +346,17 @@ const idb=(()=>{let dbp=null;
  const open=()=>dbp||(dbp=new Promise((res,rej)=>{try{const r=indexedDB.open('dream-machine',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
  const tx=(m,fn)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('files',m),q=fn(t.objectStore('files'));t.oncomplete=()=>res(q&&q.result);t.onerror=t.onabort=()=>rej(t.error)}));
  return{get:k=>tx('readonly',s=>s.get(k)),put:(k,v)=>tx('readwrite',s=>s.put(v,k)),del:k=>tx('readwrite',s=>s.delete(k))}})();
+/* Section maps for long tracks, matched by file size or length. Only times and mood words: no audio, titles or artists. */
+const MOODS={still:['Still','Sparse and quiet, almost nothing moving',['sleep','meditate','lucid']],
+ weightless:['Weightless','Quiet, high and airy, like floating',['sleep','meditate','lucid']],
+ deep:['Deep current','Low, dark and steady, a slow undertow',['sleep','meditate','lucid']],
+ drifting:['Drifting','Even and unhurried, somewhere in between',['meditate','lucid']],
+ 'letting-go':['Letting go','Starts full, then fades away',['sleep']],
+ rising:['Rising','Builds from quiet to a huge swell',[]],
+ soaring:['Soaring','Loud, bright and wide open',[]],
+ restless:['Restless','Busy and driving, lots of motion',[]]};
+const MAPS=[{size:203140839,len:8464,secs:[[0,'still'],[175,'rising'],[605,'deep'],[1210,'drifting'],[1469,'drifting'],[1780,'still'],[1962,'rising'],[2115,'deep'],[3013,'letting-go'],[3269,'weightless'],[3377,'restless'],[3593,'deep'],[3960,'drifting'],[4710,'deep'],[5314,'rising'],[5629,'soaring'],[5935,'soaring'],[6460,'letting-go'],[7053,'soaring'],[7526,'weightless'],[7790,'soaring'],[8126,'restless']]}];
+const mmss=t=>{t=Math.floor(t);const hh=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return (hh?hh+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
 const dur=d=>{if(d<60)return Math.round(d)+' sec';d=Math.round(d/60);return d>=60?Math.floor(d/60)+' h '+(d%60)+' min':d+' min'};
 function makeSlot(i){const id='s'+i,box=document.createElement('div');
  box.innerHTML=`<label class="file"><input type="file" accept="audio/*" id="${id}f"><span id="${id}n">Load sound ${i+1}</span></label>
@@ -345,12 +364,23 @@ function makeSlot(i){const id='s'+i,box=document.createElement('div');
  <label for="${id}v">Level</label><input type="range" id="${id}v" min="0" max="1" step="0.01" value="0.6">
  <label for="${id}r">Slow down</label><input type="range" id="${id}r" min="0" max="0.5" step="0.01" value="0.15">
  <label for="${id}h">Haze</label><input type="range" id="${id}h" min="0" max="1" step="0.01" value="0.5"></div>
- <div class="row" style="margin:4px 0 14px"><small id="${id}i" style="flex:1;color:var(--mute);font-size:13px"></small><button class="ghost" id="${id}x" style="min-height:44px" hidden>Remove</button></div>`;
+ <div class="row" style="margin:4px 0 14px"><small id="${id}i" style="flex:1;color:var(--mute);font-size:13px"></small><button class="ghost" id="${id}x" style="min-height:44px" hidden>Remove</button></div>
+ <div id="${id}s" hidden><label class="chk"><input type="checkbox" id="${id}auto"> Start each session at a section that suits the mode</label><div class="secs" id="${id}list"></div></div>`;
  $('#slots').appendChild(box);
  const mk=()=>{const x=new Audio();x.preservesPitch=false;x.webkitPreservesPitch=false;x.mozPreservesPitch=false;x.preload='auto';return x};
  const a=mk(),bg=mk();a.loop=true;bg.loop=true;
  const info=t=>{$('#'+id+'i').textContent=t};
- const s={a,bg,file:null,name:'',url:null,wired:false,g:null,lp:null,wet:null,saved:'',
+ const s={a,bg,file:null,name:'',url:null,wired:false,g:null,lp:null,wet:null,saved:'',secs:null,
+  findMap(){const d=a.duration,m=MAPS.find(m=>m.size===this.file.size||(isFinite(d)&&Math.abs(d-m.len)<2));this.secs=m?m.secs.map(([t,k],i,ar)=>({t,k,end:i+1<ar.length?ar[i+1][0]:(isFinite(d)?d:m.len)})):null;
+   $('#'+id+'s').hidden=!this.secs;this.renderSecs()},
+  secAt(t){return this.secs?this.secs.find(x=>t>=x.t&&t<x.end)||this.secs[0]:null},
+  renderSecs(){if(!this.secs)return;const cur=this.secAt(this.livePos());
+   $('#'+id+'list').innerHTML=this.secs.map((x,i)=>{const M=MOODS[x.k],fit=M[2].includes(mode);return `<button class="sec${x===cur?' on':''}" data-i="${i}"><span class="tm">${mmss(x.t)}</span><span><b>${M[0]}</b><small>${M[1]} · ${Math.round((x.end-x.t)/60)} min${fit?' · suits '+mode:''}</small></span></button>`}).join('')},
+  livePos(){return !bg.paused?bg.currentTime:!a.paused?a.currentTime:this.pos()},
+  // pick where to start: stay if the current section suits the mode, else the next one that does
+  startPos(){const p=this.pos();if(!this.secs||!$('#'+id+'auto').checked)return p;const ok=x=>MOODS[x.k][2].includes(mode),c=this.secAt(p);if(c&&ok(c))return p;
+   const n=this.secs.find(x=>x.t>p&&ok(x))||this.secs.find(ok);return n?n.t:p},
+  seek(t){store.set('pos-'+id,t);[a,bg].forEach(el=>{if(!el.paused)try{el.currentTime=t}catch(e){}});this.renderSecs();this.showInfo()},
   vals(){return{v:+$('#'+id+'v').value,r:+$('#'+id+'r').value,h:+$('#'+id+'h').value}},
   // long files play as their own track; only short ones are mixed into the rendered loop
   through(){return !!this.file&&($('#'+id+'m').value==='through'||this.file.size>6e7)},
@@ -360,22 +390,24 @@ function makeSlot(i){const id='s'+i,box=document.createElement('div');
    if(!this.wired)return;const t=ctx.currentTime;this.g.gain.setTargetAtTime(v*(1-h*.5),t,.3);this.wet.gain.setTargetAtTime(v*h*1.2,t,.3);this.lp.frequency.setTargetAtTime(9000-h*7800,t,.3)},
   pos(){return this.through()?store.get('pos-'+id,0):0},
   savePos(el){if(this.through()&&el.currentTime>1)store.set('pos-'+id,el.currentTime)},
-  play(){if(!this.url)return;this.wire();try{a.currentTime=this.pos()}catch(e){}a.play().catch(()=>{})},
-  playBg(){if(!this.through())return null;try{bg.currentTime=this.pos()}catch(e){}bg.playbackRate=1-this.vals().r;return bg.play().catch(()=>{})},
+  play(){if(!this.url)return;this.wire();try{a.currentTime=this.startPos()}catch(e){}a.play().catch(()=>{})},
+  playBg(){if(!this.through())return null;try{bg.currentTime=this.startPos()}catch(e){}bg.playbackRate=1-this.vals().r;return bg.play().catch(()=>{})},
   pause(){if(!a.paused)this.savePos(a);if(!bg.paused)this.savePos(bg);a.pause();bg.pause()},
-  tick(){if(!a.paused)this.savePos(a);if(!bg.paused)this.savePos(bg)},
-  showInfo(){const d=a.duration;info((isFinite(d)?dur(d)+' · ':'')+(this.saved||'')+(this.through()&&this.pos()>5?' · resumes at '+dur(this.pos()):''))},
+  tick(){if(!a.paused)this.savePos(a);if(!bg.paused)this.savePos(bg);if(this.secs){const c=this.secAt(this.livePos());if(c!==this._c){this._c=c;this.renderSecs();this.showInfo()}}},
+  showInfo(){const d=a.duration,c=this.secAt(this.livePos()),now=!a.paused||!bg.paused;info((isFinite(d)?dur(d)+' · ':'')+(this.saved||'')+(c?(now?' · now: ':' · next: ')+MOODS[c.k][0]+' at '+mmss(this.livePos()):this.through()&&this.pos()>5?' · resumes at '+dur(this.pos()):''))},
   async set(blob,name,fresh){this.pause();if(this.url)URL.revokeObjectURL(this.url);this.file=blob;this.name=name;this.url=URL.createObjectURL(blob);a.src=this.url;bg.src=this.url;
    $('#'+id+'n').textContent=name;$('#'+id+'x').hidden=false;
-   a.onloadedmetadata=()=>{if(fresh&&isFinite(a.duration)){$('#'+id+'m').value=a.duration>600?'through':'blend';store.set('f-'+id+'m',$('#'+id+'m').value)}this.showInfo();label()};
+   a.onloadedmetadata=()=>{this.findMap();if(fresh&&isFinite(a.duration)){$('#'+id+'m').value=a.duration>600?'through':'blend';store.set('f-'+id+'m',$('#'+id+'m').value)}this.showInfo();label()};
    if(fresh){store.set('pos-'+id,0);this.saved='saving on this phone…';this.showInfo();
     try{await idb.put(id,{blob,name});this.saved='saved on this phone, works offline'}catch(e){this.saved="couldn't save for offline use; load it again next time"}
     this.showInfo()}else{this.saved='saved on this phone, works offline'}
    this.upd();if(playing&&sess&&!sess.baked)this.play();label()},
-  async clear(){this.pause();if(this.url)URL.revokeObjectURL(this.url);this.file=null;this.url=null;a.removeAttribute('src');bg.removeAttribute('src');
+  async clear(){this.pause();this.secs=null;$('#'+id+'s').hidden=true;if(this.url)URL.revokeObjectURL(this.url);this.file=null;this.url=null;a.removeAttribute('src');bg.removeAttribute('src');
    $('#'+id+'n').textContent='Load sound '+(i+1);$('#'+id+'x').hidden=true;info('');store.set('pos-'+id,0);try{await idb.del(id)}catch(e){}label()}};
  $('#'+id+'f').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)s.set(f,f.name,true)});
  $('#'+id+'x').addEventListener('click',()=>s.clear());
+ $('#'+id+'list').addEventListener('click',e=>{const b=e.target.closest('.sec');if(b)s.seek(s.secs[+b.dataset.i].t)});
+ {const au=$('#'+id+'auto');au.checked=store.get('f-'+id+'auto',true);au.addEventListener('change',()=>store.set('f-'+id+'auto',au.checked))}
  ['m','v','r','h'].forEach(x=>{const el=$('#'+id+x),v=store.get('f-'+id+x,null);if(v!=null)el.value=v;
   el.addEventListener('input',()=>{store.set('f-'+id+x,el.value);s.upd()});el.addEventListener('change',()=>{store.set('f-'+id+x,el.value);s.showInfo()})});
  idb.get(id).then(r=>{if(r&&r.blob)s.set(r.blob,r.name||'Saved sound',false)}).catch(()=>{});
@@ -388,7 +420,7 @@ $('#lock').checked=store.get('lock',true);
 $('#lock').addEventListener('change',()=>{if(playing)stop(false);store.set('lock',$('#lock').checked);label()});
 document.addEventListener('input',label);document.addEventListener('change',label);
 $('#play').addEventListener('click',()=>{if(playing)return stop(false);if(!lockMode())return startLive();if(prepared.key===keyOf())startBaked();else prepare()});
-function setMode(m){mode=m;store.set('mode',m);$$('.tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.m===m));$$('.panel[data-p]').forEach(p=>p.hidden=p.dataset.p!==m);label()}
+function setMode(m){mode=m;store.set('mode',m);slots.forEach(s=>s.renderSecs());$$('.tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.m===m));$$('.panel[data-p]').forEach(p=>p.hidden=p.dataset.p!==m);label()}
 $$('.tabs button').forEach(b=>b.addEventListener('click',()=>{if(playing)stop(false);setMode(b.dataset.m)}));
 $('#scenes').addEventListener('click',e=>{const b=e.target.closest('.scene');if(!b||b.disabled)return;applyScene(SCENES.find(s=>s.id===b.dataset.s))});
 $('#testCue').addEventListener('click',async()=>{initLive();try{await ctx.resume()}catch(e){}

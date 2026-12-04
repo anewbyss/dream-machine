@@ -1,6 +1,6 @@
 # Dream Machine
 
-A phone app for sleep, meditation and lucid dreaming, inspired by reactive-music apps like RjDj's *Inception The App*.
+A phone app for sleep, meditation and lucid dreaming, inspired by the reactive-music phone apps of the early 2010s.
 It runs in the browser, installs to the home screen and works with no internet after the first visit.
 
 ## What it does
@@ -10,6 +10,7 @@ It runs in the browser, installs to the home screen and works with no internet a
 - **Lucid**: wake-back-to-bed support. After a delay, soft chimes play every few minutes as a cue that you are dreaming.
 - **Dreams**: five sound scenes. Some open only at certain hours or after you finish 3 sessions.
 - **Mixer**: rain, ocean, wind, low hum, deep horn, pad, chimes and binaural beats, plus two slots for your own audio files, with slow-down and haze.
+- **Sections and moods**: a long track with a known section map gets a list of sections, each labelled with a mood (Still, Weightless, Deep current, Drifting, Letting go, Rising, Soaring, Restless) worked out from its loudness, brightness, bass and movement. Tap one to jump there, or let each mode start at a section that suits it. Maps hold only times and mood words.
 - **Your own tracks**: files you load are saved only on your device (in the browser's IndexedDB storage), never uploaded, so they work offline. Long tracks play straight through and resume where you left off; short ones can loop into the mix.
 
 All sound is generated in code from filtered noise, oscillators and reverb. There are no recordings and no AI.
@@ -43,3 +44,9 @@ python3 -m http.server 8000
 ```
 
 Then open http://localhost:8000. The service worker needs `http://localhost` or `https://`; it does not run from `file://`.
+
+## Privacy and safety
+
+- No audio is stored in this repo. `.gitignore` blocks audio, video and archive files so they can't be committed by accident.
+- Files you load stay on your device and are never uploaded.
+- The app makes no requests to other sites: fonts and the encoder are bundled, and a Content-Security-Policy limits it to its own files.
