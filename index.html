@@ -118,7 +118,7 @@ label.file input{position:absolute;opacity:0;width:1px;height:1px}
 <div class="panel">
 <div class="mix" id="mix"></div>
 <details><summary>Your own recordings and music</summary>
-<p style="color:var(--mute);font-size:15px;margin:0">Load MP3s, WAVs or iTunes purchases from your phone. They loop, and the sliders slow them down and blur them into the dream.</p>
+<p style="color:var(--mute);font-size:15px;margin:0">Load MP3s, WAVs or iTunes purchases from your phone. Files are saved only on this phone, never uploaded, so they work offline. Long tracks play straight through and pick up where you left off. Short ones can loop in the mix. With the lock switch on, a straight-through track plays beside the session at its own volume, slowed but without haze.</p>
 <div id="slots"></div></details>
 <p style="margin:12px 0 0;font-size:13px">With the lock switch on, mixer changes take effect the next time you tap Prepare.</p>
 </div>
@@ -218,7 +218,7 @@ function startR(off){return new Promise((res,rej)=>{off.oncomplete=e=>res(e.rend
 function decode(c,ab){return new Promise((res,rej)=>{try{const p=c.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)}catch(e){rej(e)}})}
 async function renderLoop(){
  const XF=6,tmp=new OfflineAudioContext(2,SR,SR),dec=[];
- for(const s of slots)if(s.file){try{dec.push({s,b:await decode(tmp,await s.file.arrayBuffer())})}catch(e){}}
+ for(const s of slots)if(s.file&&!s.through()){try{dec.push({s,b:await decode(tmp,await s.file.arrayBuffer())})}catch(e){}}
  let Ls=240;dec.forEach(d=>{Ls=Math.max(Ls,Math.min(600,Math.ceil(d.b.duration/(1-d.s.vals().r))))});
  const off=new OfflineAudioContext(2,SR*(Ls+XF),SR),m=off.createGain(),comp=off.createDynamicsCompressor();m.connect(comp);comp.connect(off.destination);
  const g=buildGraph(off,m);
@@ -248,7 +248,7 @@ async function encode(loop,p,shots,prog){
   const mp=enc.encodeBuffer(L16.subarray(0,m),R16.subarray(0,m));if(mp.length)parts.push(new Uint8Array(mp));
   if(++blk%24===0){prog(pos/total);await new Promise(r=>setTimeout(r,0))}}
  const f=enc.flush();if(f.length)parts.push(new Uint8Array(f));return new Blob(parts,{type:'audio/mpeg'})}
-const keyOf=()=>JSON.stringify([mode,scene.id,vol,LAYERS.map(([k])=>$('#m-'+k).value),$('#medDur').value,$('#sleepDur').value,$('#lDelay').value,$('#lEvery').value,$('#lWin').value,$('#lVol').value,slots.map(s=>s.file?[s.file.name,s.file.size,s.vals()]:0)]);
+const keyOf=()=>JSON.stringify([mode,scene.id,vol,LAYERS.map(([k])=>$('#m-'+k).value),$('#medDur').value,$('#sleepDur').value,$('#lDelay').value,$('#lEvery').value,$('#lWin').value,$('#lVol').value,slots.map(s=>s.file&&!s.through()?[s.name,s.file.size,s.vals()]:0)]);
 const lockMode=()=>$('#lock').checked;
 function showProg(f){$('#bar').hidden=false;$('#bar i').style.width=Math.round(f*100)+'%'}
 async function prepare(){if(preparing)return;
@@ -265,7 +265,8 @@ async function prepare(){if(preparing)return;
  preparing=false;btn.disabled=false;$('#bar').hidden=true;label()}
 function setMedia(){try{if('mediaSession' in navigator&&window.MediaMetadata){navigator.mediaSession.metadata=new MediaMetadata({title:scene.name,artist:'Dream Machine',album:{meditate:'Meditation',sleep:'Sleep',lucid:'Lucid dreaming'}[mode]});
  navigator.mediaSession.setActionHandler('pause',()=>stop(false));navigator.mediaSession.setActionHandler('play',()=>{if(!playing)startBaked()})}}catch(e){}}
-async function startBaked(){try{player.currentTime=0;await player.play()}catch(e){setCue('Tap Start again','Your phone blocked playback');return}
+async function startBaked(){player.currentTime=0;const p0=player.play(),extra=slots.map(s=>s.playBg());
+ try{await p0}catch(e){slots.forEach(s=>s.pause());setCue('Tap Start again','Your phone blocked playback');return}
  const p=prepared.plan;playing=true;sess={t0:Date.now(),baked:true,dur:p.dur,next:p.delay,every:p.every,end:p.end,ci:-1};onStarted();setMedia()}
 player.addEventListener('ended',()=>{if(playing)stop(true)});
 
@@ -281,14 +282,14 @@ async function startLive(){initLive();try{await ctx.resume()}catch(e){}
 function stop(done){if(!playing)return;playing=false;$('#stage').classList.add('paused');
  const el=sess?(Date.now()-sess.t0)/1000:0,baked=sess&&sess.baked;if(done||el>=600){store.set('done',store.get('done',0)+1);checkUnlocks()}
  sess=null;clearTimeout(swellT);
- if(baked)player.pause();else if(ctx){master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setTargetAtTime(0,ctx.currentTime,.6);setTimeout(()=>{if(!playing)slots.forEach(s=>s.pause())},2500)}
+ if(baked){player.pause();slots.forEach(s=>s.pause())}else if(ctx){master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setTargetAtTime(0,ctx.currentTime,.6);setTimeout(()=>{if(!playing)slots.forEach(s=>s.pause())},2500)}
  setCue(done?'Session complete':'Ready when you are',done?'Sessions finished: '+store.get('done',0):'Headphones recommended');
  try{wakeLock&&wakeLock.release();wakeLock=null}catch(e){}label()}
 function label(){if(preparing)return;$('#play').textContent=playing?'Stop':lockMode()?(prepared.key===keyOf()?'Start':'Prepare'):'Begin'}
 function setCue(a,b){$('#cueTxt').textContent=a;if(b!=null)$('#cueSub').textContent=b}
 const fmt=s=>{s=Math.max(0,Math.round(s));const m=Math.floor(s/60);return m+':'+String(s%60).padStart(2,'0')};
 
-setInterval(()=>{if(!playing||!sess)return;
+setInterval(()=>{if(!playing||!sess)return;slots.forEach(s=>s.tick());
  if(sess.baked&&!player.loop)sess.t0=Date.now()-player.currentTime*1000;
  const el=(Date.now()-sess.t0)/1000,guide=$('#breath').value!=='none';
  if(mode==='meditate'){if(!sess.baked&&sess.dur&&el>=sess.dur){bellInto(ctx,ctx.currentTime,.4,master,live.rev);stop(true);return}
@@ -332,23 +333,52 @@ const mixVals=store.get('mix',null);
 LAYERS.forEach(([k])=>{const el=$('#m-'+k);el.value=mixVals&&mixVals[k]!=null?mixVals[k]:(scene.mix[k]||0);el.addEventListener('input',()=>{setLayer(k,+el.value);saveMix()})});
 $('#mvol').addEventListener('input',e=>{vol=+e.target.value;store.set('vol',vol);if(ctx&&playing&&sess&&!sess.baked)master.gain.setTargetAtTime(vol,ctx.currentTime,.3)});
 
-/* ---------- your own sounds ---------- */
+/* ---------- your own sounds (kept on this device only, never uploaded) ---------- */
+const idb=(()=>{let dbp=null;
+ const open=()=>dbp||(dbp=new Promise((res,rej)=>{try{const r=indexedDB.open('dream-machine',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
+ const tx=(m,fn)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('files',m),q=fn(t.objectStore('files'));t.oncomplete=()=>res(q&&q.result);t.onerror=t.onabort=()=>rej(t.error)}));
+ return{get:k=>tx('readonly',s=>s.get(k)),put:(k,v)=>tx('readwrite',s=>s.put(v,k)),del:k=>tx('readwrite',s=>s.delete(k))}})();
+const dur=d=>{if(d<60)return Math.round(d)+' sec';d=Math.round(d/60);return d>=60?Math.floor(d/60)+' h '+(d%60)+' min':d+' min'};
 function makeSlot(i){const id='s'+i,box=document.createElement('div');
  box.innerHTML=`<label class="file"><input type="file" accept="audio/*" id="${id}f"><span id="${id}n">Load sound ${i+1}</span></label>
- <div class="mix"><label for="${id}v">Level</label><input type="range" id="${id}v" min="0" max="1" step="0.01" value="0.6">
+ <div class="mix"><label for="${id}m">Play as</label><select id="${id}m"><option value="through">Straight through</option><option value="blend">Loop in the mix</option></select>
+ <label for="${id}v">Level</label><input type="range" id="${id}v" min="0" max="1" step="0.01" value="0.6">
  <label for="${id}r">Slow down</label><input type="range" id="${id}r" min="0" max="0.5" step="0.01" value="0.15">
- <label for="${id}h">Haze</label><input type="range" id="${id}h" min="0" max="1" step="0.01" value="0.5"></div>`;
+ <label for="${id}h">Haze</label><input type="range" id="${id}h" min="0" max="1" step="0.01" value="0.5"></div>
+ <div class="row" style="margin:4px 0 14px"><small id="${id}i" style="flex:1;color:var(--mute);font-size:13px"></small><button class="ghost" id="${id}x" style="min-height:44px" hidden>Remove</button></div>`;
  $('#slots').appendChild(box);
- const a=new Audio();a.loop=true;a.preservesPitch=false;a.webkitPreservesPitch=false;a.mozPreservesPitch=false;
- const s={a,file:null,wired:false,g:null,lp:null,wet:null,
+ const mk=()=>{const x=new Audio();x.preservesPitch=false;x.webkitPreservesPitch=false;x.mozPreservesPitch=false;x.preload='auto';return x};
+ const a=mk(),bg=mk();a.loop=true;bg.loop=true;
+ const info=t=>{$('#'+id+'i').textContent=t};
+ const s={a,bg,file:null,name:'',url:null,wired:false,g:null,lp:null,wet:null,saved:'',
   vals(){return{v:+$('#'+id+'v').value,r:+$('#'+id+'r').value,h:+$('#'+id+'h').value}},
+  // long files play as their own track; only short ones are mixed into the rendered loop
+  through(){return !!this.file&&($('#'+id+'m').value==='through'||this.file.size>6e7)},
   wire(){if(this.wired||!ctx)return;const src=ctx.createMediaElementSource(a);this.lp=ctx.createBiquadFilter();this.g=ctx.createGain();this.wet=ctx.createGain();this.g.gain.value=0;this.wet.gain.value=0;
    src.connect(this.lp);this.lp.connect(this.g);this.g.connect(master);this.lp.connect(this.wet);this.wet.connect(live.rev);this.wired=true;this.upd()},
-  upd(){const {v,r,h}=this.vals();a.playbackRate=1-r;if(!this.wired)return;const t=ctx.currentTime;
-   this.g.gain.setTargetAtTime(v*(1-h*.5),t,.3);this.wet.gain.setTargetAtTime(v*h*1.2,t,.3);this.lp.frequency.setTargetAtTime(9000-h*7800,t,.3)},
-  play(){if(a.src){this.wire();a.play().catch(()=>{})}},pause(){a.pause()}};
- $('#'+id+'f').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(a.src)URL.revokeObjectURL(a.src);s.file=f;a.src=URL.createObjectURL(f);$('#'+id+'n').textContent=f.name;s.upd();if(playing&&sess&&!sess.baked)s.play();label()});
- ['v','r','h'].forEach(x=>$('#'+id+x).addEventListener('input',()=>s.upd()));
+  upd(){const {v,r,h}=this.vals();a.playbackRate=1-r;bg.playbackRate=1-r;try{bg.volume=v}catch(e){}
+   if(!this.wired)return;const t=ctx.currentTime;this.g.gain.setTargetAtTime(v*(1-h*.5),t,.3);this.wet.gain.setTargetAtTime(v*h*1.2,t,.3);this.lp.frequency.setTargetAtTime(9000-h*7800,t,.3)},
+  pos(){return this.through()?store.get('pos-'+id,0):0},
+  savePos(el){if(this.through()&&el.currentTime>1)store.set('pos-'+id,el.currentTime)},
+  play(){if(!this.url)return;this.wire();try{a.currentTime=this.pos()}catch(e){}a.play().catch(()=>{})},
+  playBg(){if(!this.through())return null;try{bg.currentTime=this.pos()}catch(e){}bg.playbackRate=1-this.vals().r;return bg.play().catch(()=>{})},
+  pause(){if(!a.paused)this.savePos(a);if(!bg.paused)this.savePos(bg);a.pause();bg.pause()},
+  tick(){if(!a.paused)this.savePos(a);if(!bg.paused)this.savePos(bg)},
+  showInfo(){const d=a.duration;info((isFinite(d)?dur(d)+' · ':'')+(this.saved||'')+(this.through()&&this.pos()>5?' · resumes at '+dur(this.pos()):''))},
+  async set(blob,name,fresh){this.pause();if(this.url)URL.revokeObjectURL(this.url);this.file=blob;this.name=name;this.url=URL.createObjectURL(blob);a.src=this.url;bg.src=this.url;
+   $('#'+id+'n').textContent=name;$('#'+id+'x').hidden=false;
+   a.onloadedmetadata=()=>{if(fresh&&isFinite(a.duration)){$('#'+id+'m').value=a.duration>600?'through':'blend';store.set('f-'+id+'m',$('#'+id+'m').value)}this.showInfo();label()};
+   if(fresh){store.set('pos-'+id,0);this.saved='saving on this phone…';this.showInfo();
+    try{await idb.put(id,{blob,name});this.saved='saved on this phone, works offline'}catch(e){this.saved="couldn't save for offline use; load it again next time"}
+    this.showInfo()}else{this.saved='saved on this phone, works offline'}
+   this.upd();if(playing&&sess&&!sess.baked)this.play();label()},
+  async clear(){this.pause();if(this.url)URL.revokeObjectURL(this.url);this.file=null;this.url=null;a.removeAttribute('src');bg.removeAttribute('src');
+   $('#'+id+'n').textContent='Load sound '+(i+1);$('#'+id+'x').hidden=true;info('');store.set('pos-'+id,0);try{await idb.del(id)}catch(e){}label()}};
+ $('#'+id+'f').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)s.set(f,f.name,true)});
+ $('#'+id+'x').addEventListener('click',()=>s.clear());
+ ['m','v','r','h'].forEach(x=>{const el=$('#'+id+x),v=store.get('f-'+id+x,null);if(v!=null)el.value=v;
+  el.addEventListener('input',()=>{store.set('f-'+id+x,el.value);s.upd()});el.addEventListener('change',()=>{store.set('f-'+id+x,el.value);s.showInfo()})});
+ idb.get(id).then(r=>{if(r&&r.blob)s.set(r.blob,r.name||'Saved sound',false)}).catch(()=>{});
  return s}
 slots=[makeSlot(0),makeSlot(1)];
 

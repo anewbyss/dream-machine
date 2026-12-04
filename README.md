@@ -10,13 +10,14 @@ It runs in the browser, installs to the home screen and works with no internet a
 - **Lucid**: wake-back-to-bed support. After a delay, soft chimes play every few minutes as a cue that you are dreaming.
 - **Dreams**: five sound scenes. Some open only at certain hours or after you finish 3 sessions.
 - **Mixer**: rain, ocean, wind, low hum, deep horn, pad, chimes and binaural beats, plus two slots for your own audio files, with slow-down and haze.
+- **Your own tracks**: files you load are saved only on your device (in the browser's IndexedDB storage), never uploaded, so they work offline. Long tracks play straight through and resume where you left off; short ones can loop into the mix.
 
 All sound is generated in code from filtered noise, oscillators and reverb. There are no recordings and no AI.
 
 ## Lock-screen mode
 
 Phones stop sounds that a web page generates live once the screen locks, but they keep playing a normal audio track.
-With **Keep playing when the screen locks** on, the app renders the whole session (fades, bells and lucid cues included) with an `OfflineAudioContext`, encodes it to MP3 with lamejs, and plays it through an `<audio>` element with lock-screen controls.
+With **Keep playing when the screen locks** on, the app renders the whole session (fades, bells and lucid cues included) with an `OfflineAudioContext`, encodes it to MP3 with lamejs, and plays it through an `<audio>` element with lock-screen controls. A straight-through track of your own plays beside it in a second `<audio>` element, slowed but without haze, because effects need live Web Audio, which phones pause when locked.
 
 ## Install on iPhone
 
